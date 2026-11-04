@@ -77,6 +77,7 @@ const STRAINS = [
   { name: "Wedding Crasher", type: "photo", flower: [8, 9], thc: [18, 25], lean: "Hybrid", aka: [] },
   { name: "Slurricane", type: "photo", flower: [8, 9], thc: [20, 28], lean: "Indica-leaning hybrid", aka: [] },
   { name: "Jealousy", type: "photo", flower: [8, 9], thc: [22, 28], lean: "Hybrid", aka: [] },
+  { name: "Royal Gorilla", type: "photo", flower: [8, 10], thc: [24, 27], lean: "Hybrid", aka: ["RQS Royal Gorilla"] },
 
   // ---------------- Autoflowers ----------------
   { name: "Northern Lights Auto", type: "auto", days: [70, 77], thc: [15, 20], lean: "Indica", aka: ["Northern Lights Autoflower", "NL Auto"] },
@@ -108,5 +109,6 @@ const STRAINS = [
   { name: "Banana Kush Auto", type: "auto", days: [70, 77], thc: [18, 23], lean: "Hybrid", aka: [] },
   { name: "Strawberry Banana Auto", type: "auto", days: [70, 84], thc: [18, 25], lean: "Hybrid", aka: [] },
   { name: "Tangie Auto", type: "auto", days: [70, 84], thc: [15, 20], lean: "Sativa", aka: [] },
-  { name: "Cheese Auto", type: "auto", days: [63, 77], thc: [14, 19], lean: "Indica-leaning hybrid", aka: [] }
+  { name: "Cheese Auto", type: "auto", days: [63, 77], thc: [14, 19], lean: "Indica-leaning hybrid", aka: [] },
+  { name: "LSD-25 Auto", type: "auto", days: [63, 70], thc: [19, 21], lean: "Indica-leaning hybrid", aka: ["LSD 25 Auto", "LSD25 Auto", "LSD-25 Autoflower"] }
 ];

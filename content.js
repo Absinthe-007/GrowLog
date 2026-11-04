@@ -4,14 +4,17 @@
 // without touching the app logic. Bump CONTENT.version when editing.
 // =====================================================================
 const CONTENT = {
-  version: "1.4.0",
-  lastReviewed: "2026-10-16",
+  version: "1.4.1",
+  lastReviewed: "2026-11-04",
 
   // ---------------------------------------------------------------
   // FoxFarm SOIL feeding chart (teaspoons per gallon of water).
-  // Source: FoxFarm soil feeding schedule (as reproduced by
-  // mattshydroponics.com/pages/foxfarm-feed-chart). Weeks 1-4 = veg
-  // (18/6), weeks 5-12 = flower (12/12). "Recommendations only."
+  // Source: FoxFarm official SOIL Feeding Schedule PDF (linked from
+  // foxfarm.com/feeding-schedules), re-checked 2026-11-04: base trio,
+  // powders and EC ranges match. Weeks 1-4 = veg (18/6), weeks 5-12 =
+  // flower (12/12). Optional add-ons on the official chart (Cal-Mag,
+  // Boomerang, Kangaroots, Microbe Brew, Wholly Mackerel, Kelp Me Kelp
+  // You, Bembe) are mentioned in rules, not in the table.
   // ---------------------------------------------------------------
   foxfarm: {
     products: {
@@ -42,13 +45,14 @@ const CONTENT = {
     ],
     rules: [
       "Mix order: fill with water FIRST, then add each product one at a time and stir between. Shake the liquid bottles hard (Grow Big and Tiger Bloom settle).",
-      "Check pH AFTER mixing nutrients, then adjust. Target 6.3–6.8 going in for soil.",
+      "Check pH AFTER mixing nutrients, then adjust. FoxFarm's chart says keep pH 5.6–6.8; for soil, aim for 6.3–6.8 going in.",
       "FoxFarm says to feed up to twice a week, alternating with plain pH'd water. Feed → water → feed is a safe rhythm.",
       "Most growers find the full chart too strong. Start around 50% and work up only if the plant stays light green and the tips don't burn.",
       "Ocean Forest is a 'hot' soil with lots of nutrients already in it. Give plain pH'd water for roughly the first 3 weeks. Happy Frog is milder (about 2 weeks).",
       "Veg running longer than 4 weeks? Repeat the week 4 mix until the week before you flip.",
       "Flower going past 8 weeks? Repeat the week 12 (flower week 8) mix, or start finishing with plain water.",
-      "Flush with plain water plus Sledgehammer (label rate) if you see salt build-up, nutrient burn or lockout, and before changing phases if your runoff PPM is climbing.",
+      "FoxFarm's official chart schedules a Sledgehammer flush at 2 tsp/gal three times: between veg week 4 and flower (chart wk 5), after chart week 7, and after chart week 10. Also flush if you see salt build-up, nutrient burn or lockout.",
+      "Optional FoxFarm add-ons on the official soil chart (not required): Cultivation Nation Cal-Mag 1 tsp/gal (chart wks 2–9, handy with RO/filtered water), Boomerang 1 tsp (seedling–wk 7), Kelp Me Kelp You 1 tsp (wks 3–9), Bembé 3 tsp (wks 8–12), plus Kangaroots, Microbe Brew and Wholly Mackerel in small doses. Follow the chart/label.",
       "Powders (Open Sesame, Beastie Bloomz, Cha Ching) are very concentrated. Use a 1/4 tsp measure and level it off. Don't eyeball it."
     ]
   },
@@ -95,8 +99,14 @@ const CONTENT = {
     lights: [
       { model: "AC Infinity IONFRAME EVO3", watts: 280, note: "Samsung LM301H EVO" },
       { model: "AC Infinity IONFRAME EVO4", watts: 300, note: "Coverage: veg 4×4, flower ~3×3" },
+      { model: "AC Infinity IONFRAME EVO6", watts: 500, note: "Samsung LM301H EVO, 4×4 coverage" },
+      { model: "AC Infinity IONFRAME A7", watts: 700, note: "4×5 coverage" },
       { model: "AC Infinity IONFRAME EVO8", watts: 730, note: "Samsung LM301H EVO" },
-      { model: "AC Infinity IONFRAME EVO10", watts: 1000, note: "Samsung LM301H EVO" }
+      { model: "AC Infinity IONFRAME EVO10", watts: 1000, note: "Samsung LM301H EVO" },
+      { model: "AC Infinity IONBOARD S22", watts: 115, note: "Samsung LM301H, 2×2 coverage (older version: 100 W)" },
+      { model: "AC Infinity IONBOARD S24", watts: 220, note: "2×4 coverage" },
+      { model: "AC Infinity IONBOARD S33", watts: 260, note: "Samsung LM301H, 3×3 coverage (older version: 240 W)" },
+      { model: "AC Infinity IONBOARD S44", watts: 430, note: "Samsung LM301H, 4×4 coverage (older version: 400 W)" }
     ]
   },
   tentSizes: {
@@ -202,7 +212,7 @@ const CONTENT = {
     { photo: "healthyLeaf", title: "Healthy fan leaf", body: "Uniform green, smooth edges, no burnt tips, no yellow between the veins. Compare your leaves to this." },
     { photo: "femalePreflower", title: "Female pre-flowers", body: "Little white hairs (pistils) coming out of a teardrop calyx where the branch meets the stem. Means female, keep it!" },
     { photo: "pistils", title: "Early flower pistils", body: "White hair clusters stacking at the tops in weeks 2–4 of flower. Healthy and on track." },
-    { photo: "bud", title: "Healthy maturing bud", body: "Dense calyxes covered in frost (trichomes), pistils starting to darken and curl in." },
+    { photo: "bud", title: "Finished, dried bud", body: "What a well-grown, properly dried and cured bud looks like: dense calyxes covered in frost (trichomes), with orange/brown pistils curled in." },
     { photo: "trichomes", title: "Trichomes up close", body: "Clear = not ready. Milky/cloudy = peak. Amber = degrading toward a heavier body effect. Harvest at mostly milky with 10–30% amber." },
     { photo: "trichomes2", title: "Glandular trichomes", body: "The mushroom-shaped heads are what you check with a loupe. Look at the bud, not the sugar leaves (leaves amber first)." },
     { photo: "drying", title: "Proper drying", body: "Hung in the dark with space between branches, ~60°F / 60% RH, about 7–14 days until small stems snap." }
@@ -226,12 +236,12 @@ const CONTENT = {
       foxfarm: "Big Bloom, Tiger Bloom" },
     { id: "calcium", title: "Calcium (Ca) deficiency", where: "New/middle growth", leaf: "brownSpots",
       look: "Random rusty brown spots with a yellow halo, plus twisted or slow new growth.",
-      fix: "Usually a pH or watering problem in soil. Keep input pH 6.3–6.8. If you use RO or filtered water, add a Cal-Mag supplement (FoxFarm makes one).",
-      foxfarm: "Cal-Mag (FoxFarm)" },
+      fix: "Usually a pH or watering problem in soil. Keep input pH 6.3–6.8. If you use RO or filtered water, add FoxFarm Cultivation Nation Cal-Mag (1 tsp/gal on FoxFarm's soil chart).",
+      foxfarm: "Cultivation Nation Cal-Mag" },
     { id: "magnesium", title: "Magnesium (Mg) deficiency", where: "Older/middle leaves", leaf: "interveinalOld",
       look: "Yellow BETWEEN the veins while the veins stay green. Can turn rusty and crispy if left alone.",
-      fix: "Check pH (low pH locks out Mg). A Cal-Mag supplement fixes it fast.",
-      foxfarm: "Cal-Mag (FoxFarm)" },
+      fix: "Check pH (low pH locks out Mg). FoxFarm Cultivation Nation Cal-Mag (1 tsp/gal) fixes it fast.",
+      foxfarm: "Cultivation Nation Cal-Mag" },
     { id: "iron", title: "Iron (Fe) deficiency", where: "Newest growth at the top", leaf: "interveinalNew",
       look: "Brand-new leaves come in bright yellow between green veins.",
       fix: "Almost always pH too high (over 7) in soil. Fix the pH and new growth comes in green.",
@@ -263,7 +273,7 @@ const CONTENT = {
     { id: "mites", title: "Spider mites", where: "Undersides of leaves", photo: "spiderMite",
       look: "Tiny white/yellow dots (stippling) on leaves, specks moving underneath, fine webbing in bad cases.",
       fix: "Act FAST. Spray leaf undersides in veg (insecticidal soap or a labeled miticide) and repeat every 3 days for 2 weeks. Predatory mites are a great prevention. Never spray buds in flower.",
-      foxfarm: "Bush Doctor Force of Nature (veg only, per label)" },
+      foxfarm: "Bush Doctor Force of Nature (veg only, per label; some retailers no longer stock it)" },
     { id: "pm", title: "Powdery mildew (PM)", where: "Leaf tops", photo: "mildew",
       look: "White, flour-like powdery spots that wipe off and come back.",
       fix: "Lower humidity, increase airflow, defoliate the dense areas. In veg, treat with a labeled fungicide. If it gets on buds in flower, those buds are ruined.",
@@ -284,7 +294,9 @@ const CONTENT = {
 
   sources: [
     { name: "FoxFarm feeding schedules (official)", url: "https://foxfarm.com/feeding-schedules" },
+    { name: "FoxFarm Soil Feeding Schedule PDF (official)", url: "https://foxfarm.com/download/13115/" },
     { name: "FoxFarm soil chart reproduction – Matt's Hydroponics", url: "https://mattshydroponics.com/pages/foxfarm-feed-chart" },
+    { name: "AC Infinity grow lights (IONFRAME / IONBOARD specs)", url: "https://acinfinity.com/led-grow-lights" },
     { name: "HTG Supply – FoxFarm nutrient guide", url: "https://www.htgsupply.com/informationcenter/learn-about-nutrients/guide-to-fox-farm-nutrient/" },
     { name: "Trimleaf – grow room temp & humidity chart", url: "https://trimleaf.com/blogs/articles/grow-room-temp-and-humidity-chart-for-perfect-climate-control" },
     { name: "Happy Hydro – Controller 69 Pro automation guide", url: "https://happyhydro.com/blogs/gardening/automations-unlocked-a-guide-to-setting-up-the-controller-69-pro" },

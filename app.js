@@ -510,7 +510,7 @@ function weekNotes(p, wk) {
       if (fw <= 3) { todo.push("Stretch: the plant may double in height. Keep tucking tops and raise the light as needed."); look.push(fw === 1 ? "Rapid upward growth, no flowers yet." : "White pistils clustering at every top."); photo.push(fw === 1 ? "femalePreflower" : "pistils"); }
       if (fw === 3) todo.push("Day 21: second defoliation. Clear leaves blocking the tops and the inner bud sites.");
       if (fw >= 2) todo.push("Check inside the buds for 'bananas' (herms) once a week.");
-      if (fw >= 4) { todo.push("Hands off: remove only yellow/dead leaves. Add trellis or yo-yo support for heavy colas."); look.push("Buds stacking and getting frosty; pistils still mostly white."); photo.push("bud"); }
+      if (fw >= 4) { todo.push("Hands off: remove only yellow/dead leaves. Add trellis or yo-yo support for heavy colas."); look.push("Buds stacking and getting frosty; pistils still mostly white."); photo.push("trichomes2"); }
       if (fw >= flowerWeeks(p) - 2) { todo.push("Check trichomes every 2–3 days with a loupe."); look.push("Pistils darkening and curling in. Trichomes turning from clear to milky."); photo.push("trichomes"); }
     } else {
       todo.push("Light cleanup only. Drop RH as buds fatten.");
