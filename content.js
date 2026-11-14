@@ -4,8 +4,8 @@
 // without touching the app logic. Bump CONTENT.version when editing.
 // =====================================================================
 const CONTENT = {
-  version: "1.4.1",
-  lastReviewed: "2026-11-04",
+  version: "1.5.0",
+  lastReviewed: "2026-11-14",
 
   // ---------------------------------------------------------------
   // FoxFarm SOIL feeding chart (teaspoons per gallon of water).

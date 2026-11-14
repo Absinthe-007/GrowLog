@@ -1,4 +1,4 @@
-/* GrowLog – seed to harvest tracker. All data stays in this browser. */
+/* Grow Log – seed to harvest tracker. All data stays in this browser. */
 (() => {
 "use strict";
 const C = CONTENT;
@@ -243,7 +243,7 @@ async function backupToPhone(withPhotos) {
   const name = `growlog-backup-${iso(today())}${withPhotos ? "-with-photos" : ""}.json`;
   const file = new File([JSON.stringify(data)], name, { type: "application/json" });
   let shared = false;
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "GrowLog backup", text: "GrowLog backup " + iso(today()) }); shared = true; } } catch (e) { if (e && e.name === "AbortError") return toast("Backup cancelled"); }
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Grow Log backup", text: "Grow Log backup " + iso(today()) }); shared = true; } } catch (e) { if (e && e.name === "AbortError") return toast("Backup cancelled"); }
   if (!shared) { const u = URL.createObjectURL(file); const l = document.createElement("a"); l.href = u; l.download = name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1500); }
   S.lastBackup = new Date().toISOString(); save(); render(); toast(shared ? "Backup shared – save it to Files / Drive" : "Backup downloaded to your phone");
 }
@@ -285,7 +285,7 @@ const Cloud = (() => {
   }
   async function pushDoc(sha) {
     const doc = { app: "growlog", format: 1, updatedAt: S.updatedAt || Date.now(), device: navigator.userAgent.slice(0, 80), ...payload() };
-    const r = await api("contents/growlog.json", { method: "PUT", body: JSON.stringify({ message: `GrowLog sync ${new Date().toISOString()}`, content: b64(JSON.stringify(doc, null, 1)), ...(sha ? { sha } : {}) }) });
+    const r = await api("contents/growlog.json", { method: "PUT", body: JSON.stringify({ message: `Grow Log sync ${new Date().toISOString()}`, content: b64(JSON.stringify(doc, null, 1)), ...(sha ? { sha } : {}) }) });
     S.lastSyncedAt = doc.updatedAt; S.remoteSha = r.json && r.json.content && r.json.content.sha;
   }
   async function syncPhotos() {
@@ -298,7 +298,7 @@ const Cloud = (() => {
       const name = `${ph.plantId}__${ph.date}__${ph.id}.jpg`;
       if (remoteNames.has(name)) { if (!ph.synced) { ph.synced = true; await photoPut(ph); } continue; }
       if (ph.synced) continue; // was deleted in the cloud from another device
-      await api("contents/photos/" + encodeURIComponent(name), { method: "PUT", body: JSON.stringify({ message: "GrowLog photo", content: ph.data.split(",")[1] }) });
+      await api("contents/photos/" + encodeURIComponent(name), { method: "PUT", body: JSON.stringify({ message: "Grow Log photo", content: ph.data.split(",")[1] }) });
       ph.synced = true; await photoPut(ph);
     }
     // download photos we don't have
@@ -311,7 +311,7 @@ const Cloud = (() => {
   }
   async function deletePhoto(id) {
     if (!on()) return;
-    try { const r = await api("contents/photos"); const f = (r.json || []).find(x => x.name.endsWith(`__${id}.jpg`)); if (f) await api("contents/photos/" + encodeURIComponent(f.name), { method: "DELETE", body: JSON.stringify({ message: "GrowLog photo deleted", sha: f.sha }) }); } catch (e) {}
+    try { const r = await api("contents/photos"); const f = (r.json || []).find(x => x.name.endsWith(`__${id}.jpg`)); if (f) await api("contents/photos/" + encodeURIComponent(f.name), { method: "DELETE", body: JSON.stringify({ message: "Grow Log photo deleted", sha: f.sha }) }); } catch (e) {}
   }
   async function sync(opts = {}) {
     if (!on()) return false;
@@ -325,7 +325,7 @@ const Cloud = (() => {
       const remoteChanged = remote && remote.updatedAt > (S.lastSyncedAt || 0);
       if (!remote) { await pushDoc(null); }
       else if (remoteChanged && localChanged && remote.updatedAt !== S.updatedAt) {
-        const useCloud = confirm(`GrowLog: this device and the cloud BOTH have changes.\n\nCloud copy saved ${new Date(remote.updatedAt).toLocaleString()}\nThis device changed ${new Date(S.updatedAt).toLocaleString()}\n\nOK = use the CLOUD copy\nCancel = keep THIS DEVICE and upload it`);
+        const useCloud = confirm(`Grow Log: this device and the cloud BOTH have changes.\n\nCloud copy saved ${new Date(remote.updatedAt).toLocaleString()}\nThis device changed ${new Date(S.updatedAt).toLocaleString()}\n\nOK = use the CLOUD copy\nCancel = keep THIS DEVICE and upload it`);
         if (useCloud) applyRemote(remote); else await pushDoc(sha);
       } else if (remoteChanged) { applyRemote(remote); if (!opts.quiet) toast("Pulled latest from the cloud"); }
       else if (localChanged) { await pushDoc(sha); }
@@ -858,7 +858,7 @@ V.strains = () => {
   const q = S.strainQ || "", f = S.strainF || "all";
   const list = DB.filter(st => (f === "all" || st.type === f) && (!q || norm(st.name + " " + (st.aka || []).join(" ")).includes(norm(q))));
   return `<h1>Strain library</h1>
-  <p class="muted small">Typical breeder-listed numbers for ${DB.length} popular strains. Pick one when you add a plant and GrowLog fills in the type, bud time and THC. New strains get added on each scheduled update.</p>
+  <p class="muted small">Typical breeder-listed numbers for ${DB.length} popular strains. Pick one when you add a plant and Grow Log fills in the type, bud time and THC. New strains get added on each scheduled update.</p>
   <div class="row" style="margin-bottom:10px"><input id="strainQ" placeholder="Search strains…" value="${esc(q)}" style="flex:1;min-width:180px"><div class="chips">${[["all", "All"], ["photo", "Photoperiod"], ["auto", "Autoflower"]].map(([k, l]) => `<button data-act="strainF" data-k="${k}" class="${f === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
   <div class="tablewrap"><table><thead><tr><th>Strain</th><th>Type</th><th>Time to bud / harvest</th><th>THC %</th><th>Lean</th><th></th></tr></thead><tbody>
   ${list.map(st => `<tr><td><b>${esc(st.name)}</b>${st.aka && st.aka.length ? `<div class="small muted">aka ${esc(st.aka.join(", "))}</div>` : ""}</td><td><span class="pill ${st.type === "auto" ? "p" : "g"}">${st.type === "auto" ? "Auto" : "Photo"}</span></td><td>${st.type === "auto" ? `${rng(st.days)} days seed → harvest` : `${rng(st.flower)} wks flower`}</td><td>${rng(st.thc)}</td><td class="small">${esc(st.lean)}</td><td><button class="btn sm" data-act="growStrain" data-s="${esc(st.name)}">+ Grow</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">No match. Add the plant anyway and enter the details from the seed pack.</td></tr>`}
@@ -876,7 +876,7 @@ V.settings = () => `<h1>Settings</h1>
     : `<p class="small" style="margin-top:0">Save your grow to your own <b>private</b> GitHub repo so it syncs between your phone and computer and survives a lost phone. One-time setup on each device:</p>
       <ol class="small">
         <li>On GitHub, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
-        <li>Name it "GrowLog". Under <b>Repository access</b> choose <b>Only select repositories</b> → <b>GrowLog-data</b>.</li>
+        <li>Name it "Grow Log". Under <b>Repository access</b> choose <b>Only select repositories</b> → <b>GrowLog-data</b>.</li>
         <li>Under <b>Permissions → Repository permissions</b> set <b>Contents</b> to <b>Read and write</b>. Then click <b>Generate token</b> and copy it.</li>
         <li>Paste it below and tap Connect. The key stays on this device only (it's never put in backups or the cloud file).</li>
       </ol>
@@ -905,7 +905,7 @@ function openDlg(html, onSubmit) {
   d.showModal();
 }
 function strainInfoHtml(name) {
-  if (!name) return `🧬 Type a strain and GrowLog will fill in whether it's an <b>autoflower or photoperiod</b>, <b>how long it takes to bud</b>, and typical <b>THC</b>.`;
+  if (!name) return `🧬 Type a strain and Grow Log will fill in whether it's an <b>autoflower or photoperiod</b>, <b>how long it takes to bud</b>, and typical <b>THC</b>.`;
   const st = findStrain(name);
   const q = encodeURIComponent(`${name} strain ${/auto/i.test(name) ? "autoflower seed to harvest days" : "flowering time weeks"} THC`);
   const look = `<a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">🔎 Look it up online</a>`;
@@ -1113,7 +1113,7 @@ document.addEventListener("change", async e => {
   if (id === "strainQ") { S.strainQ = e.target.value; save(); render(); const el = $("#strainQ"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
   if (id === "calPlant") { S.calPlant = e.target.value; save(); render(); }
   if (id === "photoIn" && e.target.files[0]) { try { const data = await compress(e.target.files[0]); await photoPut({ id: uid(), plantId: p.id, date: iso(today()), data }); toast("Photo saved"); render(); Cloud.schedule(); } catch (err) { toast("Couldn't save photo"); } }
-  if (id === "importIn" && e.target.files[0]) { try { await restoreBackup(e.target.files[0]); } catch (err) { toast("That file isn't a GrowLog backup"); } e.target.value = ""; }
+  if (id === "importIn" && e.target.files[0]) { try { await restoreBackup(e.target.files[0]); } catch (err) { toast("That file isn't a Grow Log backup"); } e.target.value = ""; }
 });
 document.addEventListener("input", e => {
   if (e.target.id === "strainIn") applyStrain(e.target.value);
@@ -1125,7 +1125,9 @@ document.addEventListener("input", e => {
   const tag = () => { const t = document.getElementById("persistTag"); if (t) t.textContent = S._persist ? "on ✓ (browser won't auto-clear it)" : "not granted – install to Home Screen and back up often"; };
   tag(); new MutationObserver(tag).observe(document.getElementById("view"), { childList: true });
 })();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 window.__growlog = { chartFor, stage, tasksFor, mixFor, tspFmt, vpd, get S() { return S; } };
 render();
 if (Cloud.on()) Cloud.sync({ quiet: true });

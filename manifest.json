@@ -1,26 +1,17 @@
 {
-  "name": "GrowLog \u2013 Seed to Harvest",
-  "short_name": "GrowLog",
+  "name": "Grow Log",
+  "short_name": "Grow Log",
+  "description": "Seed-to-harvest cannabis grow tracker with FoxFarm soil feeding, AC Infinity tent targets, training, and yield.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0c130f",
+  "orientation": "portrait-primary",
+  "background_color": "#07140c",
   "theme_color": "#0f1a14",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

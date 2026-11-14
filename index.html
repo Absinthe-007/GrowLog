@@ -3,28 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GrowLog – Seed to Harvest</title>
+<title>Grow Log – Seed to Harvest</title>
+<meta name="description" content="iPhone grow tracker for cannabis with FoxFarm soil feeding, week-by-week plan, tent targets, training, and yield.">
 <meta name="theme-color" content="#0f1a14">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="GrowLog">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grow Log">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f5f7f4;--panel:#ffffff;--panel2:#eef3ec;--ink:#13201a;--muted:#5d6b63;--line:#dbe3dc;
+  --bg:#f3f7f2;--panel:#ffffff;--panel2:#e8f0e6;--ink:#102018;--muted:#5a6b61;--line:#d5e0d6;
   --accent:#2f9e44;--accent2:#1c7c33;--accentSoft:#e3f4e6;--warn:#e8590c;--warnSoft:#fff0e6;--bad:#c92a2a;--badSoft:#ffeaea;
   --purple:#7a4fc9;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0c130f;--panel:#141d18;--panel2:#1a2620;--ink:#e6efe8;--muted:#93a39a;--line:#26342c;
+  --bg:#07140c;--panel:#101c15;--panel2:#17261d;--ink:#e8f2ea;--muted:#93a39a;--line:#24342a;
   --accent:#51cf66;--accent2:#69db7c;--accentSoft:#173222;--warn:#ff922b;--warnSoft:#33220f;--bad:#ff6b6b;--badSoft:#3a1a1a;--purple:#b197fc;--shadow:none;}}
-:root[data-theme="dark"]{--bg:#0c130f;--panel:#141d18;--panel2:#1a2620;--ink:#e6efe8;--muted:#93a39a;--line:#26342c;
+:root[data-theme="dark"]{--bg:#07140c;--panel:#101c15;--panel2:#17261d;--ink:#e8f2ea;--muted:#93a39a;--line:#24342a;
   --accent:#51cf66;--accent2:#69db7c;--accentSoft:#173222;--warn:#ff922b;--warnSoft:#33220f;--bad:#ff6b6b;--badSoft:#3a1a1a;--purple:#b197fc;--shadow:none;}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.5;min-height:100dvh;overscroll-behavior-y:none}
 a{color:var(--accent2)}
 header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:1100px;margin:0 auto}
@@ -192,7 +197,7 @@ h1{letter-spacing:-.01em}
 <body>
 <header>
   <div class="top">
-    <div class="brand">🌱 GrowLog <small id="verTag"></small></div>
+    <div class="brand"><img src="icon-192.png" alt="" width="28" height="28" style="border-radius:7px"> Grow Log <small id="verTag"></small></div>
     <span class="pill" id="syncPill" style="cursor:pointer">☁️ off</span>
     <div class="sp"></div>
     <select id="plantPick" style="width:auto;max-width:180px"></select>
@@ -202,9 +207,9 @@ h1{letter-spacing:-.01em}
 </header>
 <main id="view"></main>
 <footer>
-  GrowLog keeps your data on this device and, if you turn on Cloud sync, in your private GitHub repo. Settings → Back up to phone saves a copy.<br>
+  Grow Log keeps your data on this device and, if you turn on Cloud sync, in your private GitHub repo. Settings → Back up to phone saves a copy.<br>
   Feeding amounts come from FoxFarm's soil chart, which FoxFarm calls "recommendations only." Watch your plants and adjust. Photos are from Wikimedia Commons under their own licenses (credited on each photo).<br>
-  Grow laws vary by state. Know the rules where you live.
+  Grow laws vary by place. Know the rules where you live.
 </footer>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
@@ -212,8 +217,8 @@ h1{letter-spacing:-.01em}
 <div id="sheet"><div class="bg" data-act="closeSheet"></div><div class="panel"><div class="row between" style="margin-bottom:10px"><b>More</b><button class="btn sm ghost" data-act="closeSheet">Close</button></div><div id="moreGrid"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="content.js?v=1.4.1"></script>
-<script src="strains.js?v=1.4.1"></script>
-<script src="app.js?v=1.4.1"></script>
+<script src="content.js?v=1.5.0"></script>
+<script src="strains.js?v=1.5.0"></script>
+<script src="app.js?v=1.5.0"></script>
 </body>
 </html>
