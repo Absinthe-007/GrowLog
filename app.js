@@ -35,7 +35,7 @@ function gear() {
     const old = S.settings || {}; const sz = (old.tent || "4x4").split("x").map(Number);
     const L = { id: "l_" + Math.random().toString(36).slice(2, 8), name: "My light", model: "Custom", watts: Number(old.watts) || 480, note: "" };
     const model = (CONTENT.gear.tents.find(t => (t.w === sz[0] && t.d === sz[1]) || (t.w === sz[1] && t.d === sz[0])) || {}).model || "Custom";
-    S.gear = { tents: [{ id: "t_" + Math.random().toString(36).slice(2, 8), name: "Main tent", model, w: sz[0] || 4, d: sz[1] || 4, h: 6.8, lightId: L.id }], lights: [L] };
+    S.gear = { tents: [{ id: "t_" + Math.random().toString(36).slice(2, 8), name: "Main tent", model, w: sz[0] || 4, d: sz[1] || 4, h: (CONTENT.gear.tents.find(t => t.model === model) || {}).h || 6.7, lightId: L.id }], lights: [L] };
     S.activeTent = S.gear.tents[0].id;
   }
   return S.gear;
@@ -47,6 +47,59 @@ function activeTent() { return tentById(S.activeTent) || gear().tents[0] || null
 function tentStats(t) { if (!t) return { sqft: 0, watts: 0, wpsf: 0, light: null }; const L = lightById(t.lightId); const sqft = (+t.w || 0) * (+t.d || 0); const watts = L ? +L.watts || 0 : 0; return { sqft, watts, wpsf: sqft ? watts / sqft : 0, light: L }; }
 function plantsInTent(t, liveOnly) { return S.plants.filter(p => tentOf(p) === t && (!liveOnly || !evDate(p, "harvest"))); }
 function tentLabel(t) { if (!t) return "—"; const st = tentStats(t); return `${t.name} (${t.w}×${t.d}${st.light ? " · " + st.light.name + " " + st.watts + "W" : " · no light"})`; }
+/* ---- "My setup": optional per-tent gear (tent.gear = { cat: { model, custom, qty } }) ---- */
+const GEAR_CATS = [
+  ["controller", "controllers", "Controller", "🎛️", false],
+  ["inlineFan", "inlineFans", "Inline fan", "🌀", true],
+  ["clipFan", "clipFans", "Clip / circulation fan", "💨", true],
+  ["humidifier", "humidifiers", "Humidifier", "💧", true],
+  ["dehumidifier", "dehumidifiers", "Dehumidifier", "🏜️", true],
+  ["heater", "heaters", "Heater", "🔥", true],
+  ["sensor", "sensors", "Temp / humidity sensor", "🌡️", true]
+];
+function tentPreset(model) { return (C.gear.tents || []).find(m => m.model === model) || null; }
+function normalizeTents() {
+  const al = (C.gear && C.gear.tentAliases) || {};
+  (gear().tents || []).forEach(t => {
+    if (t.model && al[t.model]) t.model = al[t.model];
+    const pr = tentPreset(t.model);
+    if (pr && +t.h === 6.8 && pr.h === 6.7) t.h = 6.7; // old rounding of AC Infinity's 80" tents
+  });
+}
+function gearItemName(it) { if (!it) return ""; const n = it.model === "Custom" ? (it.custom || "").trim() || "Custom" : it.model || ""; return n ? ((+it.qty || 1) > 1 ? (+it.qty) + "× " : "") + n : ""; }
+function gearList(t) {
+  const out = []; const L = t && lightById(t.lightId);
+  if (L) out.push(["Light", "💡", `${L.name} (${L.watts} W)`]);
+  const g = (t && t.gear) || {};
+  GEAR_CATS.forEach(([k, , label, ic]) => { const n = gearItemName(g[k]); if (n) out.push([label, ic, n]); });
+  return out;
+}
+function gearSummary(t) { const g = gearList(t).filter(x => x[0] !== "Light"); return g.map(x => x[2]).join(" · "); }
+function tentModelText(t) { return t.model === "Custom" || !t.model ? (t.customModel ? t.customModel + " (custom)" : "Custom") : t.model; }
+function gearOptions(list, cur, withNone) {
+  const groups = []; (list || []).forEach(m => { let g = groups.find(x => x[0] === (m.group || m.line || "")); if (!g) groups.push(g = [m.group || m.line || "", []]); g[1].push(m); });
+  const known = (list || []).some(m => m.model === cur);
+  return (withNone ? `<option value="" ${!cur ? "selected" : ""}>— none —</option>` : "") +
+    groups.map(([g, ms]) => { const o = ms.map(m => `<option value="${esc(m.model)}" ${cur === m.model ? "selected" : ""} ${m.w ? `data-w="${m.w}" data-d="${m.d}" data-h="${m.h}"` : ""}>${esc(m.model)}${m.spec ? " – " + esc(m.spec) : m.w ? ` – ${m.w}×${m.d}×${m.h} ft` : ""}</option>`).join(""); return g ? `<optgroup label="${esc(g)}">${o}</optgroup>` : o; }).join("") +
+    `<option value="Custom" ${cur && (cur === "Custom" || !known) ? "selected" : ""}>Custom / other brand…</option>`;
+}
+function setupForm(t) {
+  const g = t.gear || {};
+  openDlg(`<h2 style="margin-top:0">My setup · ${esc(t.name)}</h2>
+    <p class="small muted" style="margin-top:0">Pick what's in this tent. Everything is optional. Use "Custom" for gear from other brands.</p>
+    <label>💡 Light</label><select name="lightId">${gear().lights.map(l => `<option value="${l.id}" ${l.id === t.lightId ? "selected" : ""}>${esc(l.name)} · ${l.watts} W</option>`).join("")}<option value="" ${!t.lightId ? "selected" : ""}>No light</option></select>
+    ${GEAR_CATS.map(([k, list, label, ic, qty]) => { const it = g[k] || {}; const known = (C.gear[list] || []).some(m => m.model === it.model); const isCustom = it.model && (it.model === "Custom" || !known); return `<div class="gearrow">
+      <label>${ic} ${label}</label>
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><select name="g_${k}" data-gcat="${k}" style="flex:1;min-width:0">${gearOptions(C.gear[list], it.model, true)}</select>${qty ? `<input name="q_${k}" type="number" min="1" max="20" value="${+it.qty || 1}" style="width:64px" aria-label="${label} quantity" title="Quantity">` : ""}</div>
+      <input name="c_${k}" id="gc_${k}" placeholder="Brand & model, e.g. Vivosun AeroLight 6&quot;" value="${esc(isCustom ? (it.custom || (it.model !== "Custom" ? it.model : "")) : "")}" style="margin-top:6px;${isCustom ? "" : "display:none"}">
+    </div>`; }).join("")}`, fd => {
+    const prevLight = t.lightId; const ng = {};
+    GEAR_CATS.forEach(([k, , , , qty]) => { const m = fd["g_" + k]; if (!m) return; const it = { model: m }; if (m === "Custom") it.custom = (fd["c_" + k] || "").trim(); if (qty) it.qty = Math.max(1, Math.min(20, +fd["q_" + k] || 1)); ng[k] = it; });
+    t.gear = ng; t.lightId = fd.lightId || null;
+    if (prevLight !== t.lightId) logLightChange(t);
+    save(); render(); toast("Setup saved");
+  });
+}
 
 /* ---------------- event types ---------------- */
 const EV = [
@@ -659,10 +712,14 @@ V.tent = () => {
   return `<div class="row between"><h1>Tents & lights</h1><div class="row"><button class="btn sm pri" data-act="addTent">+ Tent</button><button class="btn sm" data-act="addLight">+ Light</button></div></div>
   <div class="chips" style="margin-bottom:10px">${G.tents.map(x => `<button data-act="pickTent" data-t="${x.id}" class="${t && x.id === t.id ? "on" : ""}">⛺ ${esc(x.name)}</button>`).join("")}</div>
   ${t ? `<div class="card">
-    <div class="row between"><div><h3 style="margin:0">${esc(t.name)}</h3><div class="small muted">${esc(t.model || "Custom")} · ${t.w}′ × ${t.d}′ × ${t.h || "?"}′</div></div><button class="btn sm" data-act="editTent" data-t="${t.id}">✏️ Edit tent</button></div>
+    <div class="row between"><div><h3 style="margin:0">${esc(t.name)}</h3><div class="small muted">${esc(tentModelText(t))} · ${t.w}′ × ${t.d}′ × ${t.h || "?"}′</div></div><button class="btn sm" data-act="editTent" data-t="${t.id}">✏️ Edit tent</button></div>
     <div class="form2" style="margin-top:8px">
       <div><label>Light in this tent</label><select id="tentLight">${G.lights.map(l => `<option value="${l.id}" ${l.id === t.lightId ? "selected" : ""}>${esc(l.name)} · ${l.watts} W</option>`).join("")}<option value="" ${!t.lightId ? "selected" : ""}>No light</option></select></div>
       <div><label>Plants in this tent</label><div style="padding:8px 0">${plantsInTent(t).map(p => `<span class="pill g" style="margin:0 4px 4px 0">${esc(p.name)}</span>`).join("") || `<span class="muted small">None yet. Assign plants in their Edit screen.</span>`}</div></div>
+    </div>
+    <div id="mySetup" style="margin-top:10px;border-top:1px solid var(--line, rgba(127,127,127,.25));padding-top:10px">
+      <div class="row between"><h3 style="margin:0">🧰 My setup</h3><button class="btn sm" data-act="editSetup" data-t="${t.id}">${t.gear && Object.keys(t.gear).length ? "✏️ Edit setup" : "+ Add my gear"}</button></div>
+      ${(() => { const gl = gearList(t); return gl.length ? `<ul class="gearlist">${gl.map(([lbl, ic, n]) => `<li><span class="muted small">${ic} ${lbl}</span><b>${esc(n)}</b></li>`).join("")}</ul>` : `<p class="small muted" style="margin:6px 0 0">Record your controller, fans, humidifier, dehumidifier, heater and sensors from AC Infinity's lineup (or any brand).</p>`; })()}
     </div></div>
   <div class="grid g3" style="margin-top:12px">
     <div class="card"><div class="statlbl">Footprint</div><div class="stat">${st.sqft} sq ft</div><div class="small muted">Good for about ${recLo === recHi ? recLo : recLo + "–" + recHi} plant${recHi > 1 ? "s" : ""}</div></div>
@@ -672,7 +729,7 @@ V.tent = () => {
   <h2>Your lights</h2>
   <div class="grid g3">${G.lights.map(l => { const used = G.tents.filter(x => x.lightId === l.id); return `<div class="card"><div class="row between"><b>💡 ${esc(l.name)}</b><span class="pill">${l.watts} W</span></div><div class="small muted">${esc(l.model && l.model !== "Custom" ? l.model : "Custom light")}${l.note ? " · " + esc(l.note) : ""}</div><div class="small" style="margin-top:4px">${used.length ? "In: " + used.map(x => esc(x.name)).join(", ") : "Not in a tent"}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="editLight" data-l="${l.id}">Edit</button><button class="btn sm ghost danger" data-act="delLight" data-l="${l.id}">Delete</button></div></div>`; }).join("")}</div>
   <h2>Your tents</h2>
-  <div class="grid g3">${G.tents.map(x => { const s2 = tentStats(x); return `<div class="card"><div class="row between"><b>⛺ ${esc(x.name)}</b><span class="pill">${x.w}×${x.d}</span></div><div class="small muted">${esc(x.model || "Custom")} · ${s2.light ? esc(s2.light.name) + " " + s2.watts + " W" : "no light"} · ${plantsInTent(x).length} plant(s)</div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="pickTent" data-t="${x.id}">View</button><button class="btn sm" data-act="editTent" data-t="${x.id}">Edit</button>${G.tents.length > 1 ? `<button class="btn sm ghost danger" data-act="delTent" data-t="${x.id}">Delete</button>` : ""}</div></div>`; }).join("")}</div>
+  <div class="grid g3">${G.tents.map(x => { const s2 = tentStats(x); return `<div class="card"><div class="row between"><b>⛺ ${esc(x.name)}</b><span class="pill">${x.w}×${x.d}</span></div><div class="small muted">${esc(tentModelText(x))} · ${s2.light ? esc(s2.light.name) + " " + s2.watts + " W" : "no light"} · ${plantsInTent(x).length} plant(s)</div>${gearSummary(x) ? `<div class="small" style="margin-top:4px">🧰 ${esc(gearSummary(x))}</div>` : ""}<div class="row" style="margin-top:8px"><button class="btn sm" data-act="pickTent" data-t="${x.id}">View</button><button class="btn sm" data-act="editTent" data-t="${x.id}">Edit</button>${G.tents.length > 1 ? `<button class="btn sm ghost danger" data-act="delTent" data-t="${x.id}">Delete</button>` : ""}</div></div>`; }).join("")}</div>
   <h2>Targets by stage</h2>
   <div class="tablewrap"><table><thead><tr><th>Stage</th><th>Day °F</th><th>Night °F</th><th>RH</th><th>VPD kPa</th><th>Light</th><th>Sweet spot</th></tr></thead>
   <tbody>${C.environment.map(e => `<tr><td><b>${e.stage}</b></td><td>${e.dayF}</td><td>${e.nightF}</td><td>${e.rh}</td><td>${e.vpd}</td><td class="small">${e.light}</td><td class="small">${e.sweet}</td></tr>`).join("")}</tbody></table></div>
@@ -801,6 +858,8 @@ function reportPlant(p) {
         ${row("Days in veg", veg != null ? `${veg} days (${(veg / 7).toFixed(1)} wks)` : "—")}
         ${row("Days in flower", flw != null ? `${flw} days (${(flw / 7).toFixed(1)} wks)` : "—")}
         ${row("Tent / light", esc(tentLabel(tentOf(p))))}
+        ${tentOf(p) ? row("Tent model", esc(tentModelText(tentOf(p))) + ` · ${tentOf(p).w}′ × ${tentOf(p).d}′ × ${tentOf(p).h || "?"}′`) : ""}
+        ${gearSummary(tentOf(p)) ? row("Grow setup", esc(gearSummary(tentOf(p)))) : ""}
         ${row("Soil / pot", `${({ oceanforest: "FoxFarm Ocean Forest", happyfrog: "FoxFarm Happy Frog", other: "Other" })[p.soil] || "—"} · ${p.pot || "?"} gal`)}
         ${row("Wet weight", h.wet ? `${h.wet} g (${(h.wet / 28.35).toFixed(2)} oz)` : "—")}
         ${row("Dry weight", h.dry ? `${h.dry} g (${(h.dry / 28.35).toFixed(2)} oz)` : "—")}
@@ -838,12 +897,12 @@ function csv(rows) { return rows.map(r => r.map(v => { v = v == null ? "" : Stri
 function download(name, text, type = "text/csv") { const u = URL.createObjectURL(new Blob([text], { type })); const l = document.createElement("a"); l.href = u; l.download = name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 function reportSelection() { return S.plants.filter(p => !S.reportSel || !S.reportSel.length || S.reportSel.includes(p.id)); }
 function csvSummary() {
-  const head = ["Name", "Strain", "Type", "Source", "Seller/breeder", "Germination", "Popped", "Planted", "Sprouted", "Flowered", "Harvested", "Days planted", "Weeks planted", "Days veg", "Days flower", "Wet g", "Dry g", "THC % listed", "THC % lab", "CBD %", ...ALLPRODUCTS.map(k => C.foxfarm.products[k].name + " total tsp")];
+  const head = ["Name", "Strain", "Type", "Source", "Seller/breeder", "Germination", "Popped", "Planted", "Sprouted", "Flowered", "Harvested", "Days planted", "Weeks planted", "Days veg", "Days flower", "Wet g", "Dry g", "THC % listed", "THC % lab", "CBD %", ...ALLPRODUCTS.map(k => C.foxfarm.products[k].name + " total tsp"), "Tent", "Tent model", "Light", "Grow setup"];
   const rows = reportSelection().map(p => {
     const pl = plantedDate(p), fl = flowerDate(p), hv = evDate(p, "harvest"), b = baseDate(p), end = hv || today(), tot = pl ? diff(end, pl) + 1 : "";
     const nt = Object.fromEntries(nutrientTotals(p).map(n => [n.k, n.tsp.toFixed(2)]));
     const d = t => evDate(p, t) ? iso(evDate(p, t)) : "";
-    return [p.name, p.strain, p.type, p.sourceType, p.source, d("germ_start"), d("popped"), d("planted"), d("sprouted"), fl ? iso(fl) : "", d("harvest"), tot, tot ? Math.ceil(tot / 7) : "", b && fl ? diff(fl, b) : "", fl ? diff(end, fl) : "", p.harvest?.wet || "", p.harvest?.dry || "", p.thc || "", p.thcLab || "", p.cbd || "", ...ALLPRODUCTS.map(k => nt[k] || "")];
+    return [p.name, p.strain, p.type, p.sourceType, p.source, d("germ_start"), d("popped"), d("planted"), d("sprouted"), fl ? iso(fl) : "", d("harvest"), tot, tot ? Math.ceil(tot / 7) : "", b && fl ? diff(fl, b) : "", fl ? diff(end, fl) : "", p.harvest?.wet || "", p.harvest?.dry || "", p.thc || "", p.thcLab || "", p.cbd || "", ...ALLPRODUCTS.map(k => nt[k] || ""), (tentOf(p) || {}).name || "", tentOf(p) ? tentModelText(tentOf(p)) : "", tentStats(tentOf(p)).light ? tentStats(tentOf(p)).light.name + " " + tentStats(tentOf(p)).watts + " W" : "", gearSummary(tentOf(p))];
   });
   download(`growlog-summary-${iso(today())}.csv`, csv([head, ...rows]));
 }
@@ -958,15 +1017,19 @@ function plantForm(p = {}) {
   });
 }
 function tentForm(t) {
-  const isNew = !t; t = t || { name: "Tent " + (gear().tents.length + 1), model: "CLOUDLAB 844", w: 4, d: 4, h: 6.8, lightId: (gear().lights[0] || {}).id };
+  const isNew = !t; t = t || { name: "Tent " + (gear().tents.length + 1), model: "CLOUDLAB 844", w: 4, d: 4, h: 6.7, lightId: (gear().lights[0] || {}).id };
+  const knownT = C.gear.tents.some(m => m.model === t.model);
   openDlg(`<h2 style="margin-top:0">${isNew ? "Add a tent" : "Edit tent"}</h2>
     <label>Name</label><input name="name" required value="${esc(t.name)}">
-    <label>AC Infinity model</label><select name="model" id="tentModel">${C.gear.tents.map(m => `<option ${t.model === m.model ? "selected" : ""} data-w="${m.w}" data-d="${m.d}" data-h="${m.h}">${m.model}</option>`).join("")}<option ${!C.gear.tents.some(m => m.model === t.model) ? "selected" : ""}>Custom</option></select>
+    <label>AC Infinity model</label><select name="model" id="tentModel">${gearOptions(C.gear.tents, knownT ? t.model : "Custom", false)}</select>
+    <input name="customModel" id="tCustom" placeholder="Brand & model, e.g. Gorilla Grow Tent 4x4" value="${esc(t.customModel || (!knownT && t.model && t.model !== "Custom" ? t.model : ""))}" style="margin-top:6px;${knownT ? "display:none" : ""}">
+    <p class="small muted" style="margin:4px 0 0">Picking an AC Infinity model fills in the official size. Choose "Custom" to type any size.</p>
     <div class="form2"><div><label>Width (ft)</label><input name="w" id="tW" type="number" step="0.1" value="${t.w}"></div><div><label>Depth (ft)</label><input name="d" id="tD" type="number" step="0.1" value="${t.d}"></div><div><label>Height (ft)</label><input name="h" id="tH" type="number" step="0.1" value="${t.h || ""}"></div>
     <div><label>Light</label><select name="lightId">${gear().lights.map(l => `<option value="${l.id}" ${l.id === t.lightId ? "selected" : ""}>${esc(l.name)} · ${l.watts} W</option>`).join("")}<option value="" ${!t.lightId ? "selected" : ""}>No light</option></select></div></div>`, fd => {
     const o = isNew ? { id: "t_" + uid() } : t;
     const prevLight = o.lightId;
     Object.assign(o, { name: fd.name.trim() || "Tent", model: fd.model, w: +fd.w || 1, d: +fd.d || 1, h: +fd.h || null, lightId: fd.lightId || null });
+    if (fd.model === "Custom" && (fd.customModel || "").trim()) o.customModel = fd.customModel.trim(); else delete o.customModel;
     if (isNew) { gear().tents.push(o); S.activeTent = o.id; } else if (prevLight !== o.lightId) logLightChange(o);
     save(); render(); toast(isNew ? "Tent added" : "Tent saved");
   });
@@ -1043,7 +1106,7 @@ function harvestForm(p) {
 function render() {
   if (S.current && !S.plants.find(p => p.id === S.current)) S.current = S.plants[0]?.id || null;
   if (!S.current && S.plants[0]) S.current = S.plants[0].id;
-  gear(); S.plants.forEach(p => { if (!tentById(p.tentId)) p.tentId = gear().tents[0].id; });
+  gear(); normalizeTents(); S.plants.forEach(p => { if (!tentById(p.tentId)) p.tentId = gear().tents[0].id; });
   renderNav(); renderPick(); applyTheme();
   $("#verTag").textContent = "v" + C.version;
   const sp = $("#syncPill"); if (sp) { Cloud.paintPill(sp); sp.onclick = () => go("settings"); }
@@ -1079,6 +1142,7 @@ document.addEventListener("click", async e => {
   if (a === "growStrain") { plantForm({ strain: t.dataset.s }); setTimeout(() => applyStrain(t.dataset.s), 0); }
   if (a === "addTent") tentForm();
   if (a === "editTent") tentForm(tentById(t.dataset.t));
+  if (a === "editSetup") { const x = tentById(t.dataset.t); if (x) setupForm(x); }
   if (a === "pickTent") { S.activeTent = t.dataset.t; S.tab = "tent"; save(); render(); }
   if (a === "delTent") { const x = tentById(t.dataset.t); if (confirm(`Delete tent "${x.name}"? Its plants move to another tent.`)) { gear().tents = gear().tents.filter(y => y !== x); S.plants.forEach(p => { if (p.tentId === x.id) p.tentId = gear().tents[0].id; }); save(); render(); } }
   if (a === "addLight") lightForm();
@@ -1107,7 +1171,8 @@ document.addEventListener("change", async e => {
   const id = e.target.id, p = plant();
   if (id === "strength" || id === "mixGal") { if (id === "strength") p.strength = +e.target.value / 100; else p.mixGal = Math.max(.25, +e.target.value || 1); save(); render(); }
   if (id === "tentLight") { const t = activeTent(); if (t) { t.lightId = e.target.value || null; logLightChange(t); save(); render(); toast("Light switched"); } }
-  if (id === "tentModel") { const o = e.target.selectedOptions[0]; if (o && o.dataset.w) { $("#tW").value = o.dataset.w; $("#tD").value = o.dataset.d; $("#tH").value = o.dataset.h; } }
+  if (id === "tentModel") { const o = e.target.selectedOptions[0]; if (o && o.dataset.w) { $("#tW").value = o.dataset.w; $("#tD").value = o.dataset.d; $("#tH").value = o.dataset.h; } const c = $("#tCustom"); if (c) c.style.display = e.target.value === "Custom" ? "" : "none"; }
+  if (e.target.dataset && e.target.dataset.gcat) { const c = $("#gc_" + e.target.dataset.gcat); if (c) { c.style.display = e.target.value === "Custom" ? "" : "none"; if (e.target.value === "Custom") c.focus(); } }
   if (id === "lightModel") { const o = e.target.selectedOptions[0]; if (o && o.dataset.watts) { $("#lWatts").value = o.dataset.watts; if (!$("#lName").value) $("#lName").value = o.value.replace("AC Infinity ", ""); if (!$("#lNote").value) $("#lNote").value = o.dataset.note; } }
   if (id === "setTheme") { S.settings.theme = e.target.value; save(); render(); }
   if (id === "strainQ") { S.strainQ = e.target.value; save(); render(); const el = $("#strainQ"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }

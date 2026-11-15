@@ -4,13 +4,13 @@
 // without touching the app logic. Bump CONTENT.version when editing.
 // =====================================================================
 const CONTENT = {
-  version: "1.5.0",
-  lastReviewed: "2026-11-14",
+  version: "1.6.0",
+  lastReviewed: "2026-11-15",
 
   // ---------------------------------------------------------------
   // FoxFarm SOIL feeding chart (teaspoons per gallon of water).
   // Source: FoxFarm official SOIL Feeding Schedule PDF (linked from
-  // foxfarm.com/feeding-schedules), re-checked 2026-11-04: base trio,
+  // foxfarm.com/feeding-schedules), re-checked 2026-11-15 (PDF dated Feb 2022, unchanged): base trio,
   // powders and EC ranges match. Weeks 1-4 = veg (18/6), weeks 5-12 =
   // flower (12/12). Optional add-ons on the official chart (Cal-Mag,
   // Boomerang, Kangaroots, Microbe Brew, Wholly Mackerel, Kelp Me Kelp
@@ -78,35 +78,115 @@ const CONTENT = {
     "Passive intake: open the bottom vents opposite the fan and keep the tent walls slightly sucked in. That slight negative pressure keeps smell inside.",
     "Lights off in flower means TOTAL dark. Check for light leaks at the zippers and ports with the tent lights off and the room lights on."
   ],
-  // Gear presets (AC Infinity). Lights: listed wattage = actual draw.
+  // Gear presets (AC Infinity). Names = AC Infinity's own product names
+  // (acinfinity.com, checked 2026-11-15). Lights: listed wattage = draw.
+  // Tents: official W × D × H in feet from AC Infinity's listed inches
+  // (72" = 6 ft, 80" = 6.7 ft). "line" groups the tent dropdown.
   gear: {
     tents: [
-      { model: "CLOUDLAB 422", w: 2, d: 2, h: 4 },
-      { model: "CLOUDLAB 722", w: 2, d: 2, h: 6 },
-      { model: "CLOUDLAB 632", w: 3, d: 2, h: 6 },
-      { model: "CLOUDLAB 632D (dual chamber)", w: 3, d: 2, h: 6 },
-      { model: "CLOUDLAB 642", w: 4, d: 2, h: 6 },
-      { model: "CLOUDLAB 733", w: 3, d: 3, h: 6 },
-      { model: "CLOUDLAB 743D (dual chamber)", w: 4, d: 3, h: 6 },
-      { model: "CLOUDLAB 844", w: 4, d: 4, h: 6.8 },
-      { model: "CLOUDLAB 864D (dual chamber)", w: 5, d: 4, h: 6.8 },
-      { model: "CLOUDLAB 866", w: 5, d: 5, h: 6.8 },
-      { model: "CLOUDLAB 894", w: 8, d: 4, h: 6.8 },
-      { model: "CLOUDLAB 899", w: 8, d: 8, h: 6.8 },
-      { model: "CLOUDLAB 816", w: 10, d: 5, h: 6.8 },
-      { model: "CLOUDLAB 811", w: 10, d: 10, h: 6.8 }
+      { model: "CLOUDLAB Advance Propagation Grow Tent", line: "CLOUDLAB Advance Propagation", w: 2, d: 2, h: 3, note: '24×24×36"' },
+      { model: "CLOUDLAB 422", line: "CLOUDLAB Advance Grow Tent", w: 2, d: 2, h: 4, note: '24×24×48"' },
+      { model: "CLOUDLAB 722", line: "CLOUDLAB Advance Grow Tent", w: 2, d: 2, h: 6, note: '24×24×72"' },
+      { model: "CLOUDLAB 632", line: "CLOUDLAB Advance Grow Tent", w: 3, d: 2, h: 6, note: '36×24×72"' },
+      { model: "CLOUDLAB 642", line: "CLOUDLAB Advance Grow Tent", w: 4, d: 2, h: 6, note: '48×24×72"' },
+      { model: "CLOUDLAB 733", line: "CLOUDLAB Advance Grow Tent", w: 3, d: 3, h: 6, note: '36×36×72"' },
+      { model: "CLOUDLAB 844", line: "CLOUDLAB Advance Grow Tent", w: 4, d: 4, h: 6.7, note: '48×48×80"' },
+      { model: "CLOUDLAB 866", line: "CLOUDLAB Advance Grow Tent", w: 5, d: 5, h: 6.7, note: '60×60×80"' },
+      { model: "CLOUDLAB 894", line: "CLOUDLAB Advance Grow Tent", w: 8, d: 4, h: 6.7, note: '96×48×80"' },
+      { model: "CLOUDLAB 899", line: "CLOUDLAB Advance Grow Tent", w: 8, d: 8, h: 6.7, note: '96×96×80"' },
+      { model: "CLOUDLAB 816", line: "CLOUDLAB Advance Grow Tent", w: 10, d: 5, h: 6.7, note: '120×60×80"' },
+      { model: "CLOUDLAB 811", line: "CLOUDLAB Advance Grow Tent", w: 10, d: 10, h: 6.7, note: '120×120×80"' },
+      { model: "CLOUDLAB 632D", line: "CLOUDLAB 2-in-1 Advance Grow Tent (dual chamber)", w: 3, d: 2, h: 6, note: '36×24×72"' },
+      { model: "CLOUDLAB 743D", line: "CLOUDLAB 2-in-1 Advance Grow Tent (dual chamber)", w: 4, d: 3, h: 6, note: '48×36×72"' },
+      { model: "CLOUDLAB 864D", line: "CLOUDLAB 2-in-1 Advance Grow Tent (dual chamber)", w: 5, d: 4, h: 6.7, note: '60×48×80"' }
     ],
+    // Old preset names saved by earlier versions -> current name
+    tentAliases: {
+      "CLOUDLAB 632D (dual chamber)": "CLOUDLAB 632D",
+      "CLOUDLAB 743D (dual chamber)": "CLOUDLAB 743D",
+      "CLOUDLAB 864D (dual chamber)": "CLOUDLAB 864D"
+    },
     lights: [
-      { model: "AC Infinity IONFRAME EVO3", watts: 280, note: "Samsung LM301H EVO" },
+      { model: "AC Infinity IONFRAME EVO3", watts: 280, note: "Samsung LM301H EVO, 2×4 coverage" },
       { model: "AC Infinity IONFRAME EVO4", watts: 300, note: "Coverage: veg 4×4, flower ~3×3" },
       { model: "AC Infinity IONFRAME EVO6", watts: 500, note: "Samsung LM301H EVO, 4×4 coverage" },
       { model: "AC Infinity IONFRAME A7", watts: 700, note: "4×5 coverage" },
-      { model: "AC Infinity IONFRAME EVO8", watts: 730, note: "Samsung LM301H EVO" },
-      { model: "AC Infinity IONFRAME EVO10", watts: 1000, note: "Samsung LM301H EVO" },
+      { model: "AC Infinity IONFRAME EVO8", watts: 730, note: "Samsung LM301H EVO, 5×5 coverage" },
+      { model: "AC Infinity IONFRAME EVO10", watts: 1000, note: "Samsung LM301H EVO, 5×5 coverage" },
+      { model: "AC Infinity IONPRIME 6", watts: 500, note: "Adjustable-angle bars, 4×4 coverage" },
+      { model: "AC Infinity IONPRIME 8", watts: 730, note: "Adjustable-angle bars, 5×5 coverage" },
+      { model: "AC Infinity IONPRIME 10", watts: 1000, note: "Adjustable-angle bars, 5×5 coverage" },
       { model: "AC Infinity IONBOARD S22", watts: 115, note: "Samsung LM301H, 2×2 coverage (older version: 100 W)" },
       { model: "AC Infinity IONBOARD S24", watts: 220, note: "2×4 coverage" },
       { model: "AC Infinity IONBOARD S33", watts: 260, note: "Samsung LM301H, 3×3 coverage (older version: 240 W)" },
       { model: "AC Infinity IONBOARD S44", watts: 430, note: "Samsung LM301H, 4×4 coverage (older version: 400 W)" }
+    ],
+    // "My setup" pickers. group = dropdown section.
+    controllers: [
+      { model: "CONTROLLER 69 PRO", group: "UIS controllers", spec: "4 UIS ports, temp/RH/VPD sensor" },
+      { model: "CONTROLLER 69 PRO+", group: "UIS controllers", spec: "8 UIS ports, temp/RH/VPD sensor" },
+      { model: "CONTROLLER AI+", group: "UIS controllers", spec: "8 UIS ports, Wi-Fi + Bluetooth, temp/RH/VPD sensor" },
+      { model: "CLOUDCOM 6", group: "CLOUDCOM", spec: "Environmental controller, built-in wireless mesh" },
+      { model: "CLOUDCOM 8", group: "CLOUDCOM", spec: "Environmental controller, built-in wireless mesh" },
+      { model: "OUTLET AI", group: "Smart outlets", spec: "4 smart outlets, 1800 W, temp/RH/VPD sensor" },
+      { model: "OUTLET AI+", group: "Smart outlets", spec: "8 smart outlets, 1800 W" },
+      { model: "CONTROLLER 75", group: "Outlet controllers", spec: "2-outlet desktop, temp/RH/VPD sensor" },
+      { model: "CONTROLLER 79", group: "Outlet controllers", spec: "2-outlet wall-hang, temp/RH/VPD sensor" },
+      { model: "CO2 Controller", group: "Outlet controllers", spec: "CO2 monitor, 2 outlets" },
+      { model: "CONTROLLER 63", group: "Fan controllers", spec: "Wireless remote fan controller" }
+    ],
+    inlineFans: [
+      { model: "CLOUDLINE A4", group: "CLOUDLINE A series", spec: '4", 165 CFM, 35 W' },
+      { model: "CLOUDLINE A6", group: "CLOUDLINE A series", spec: '6", 352 CFM, 65 W' },
+      { model: "CLOUDLINE A8", group: "CLOUDLINE A series", spec: '8", 724 CFM, 190 W' },
+      { model: "CLOUDLINE H4", group: "CLOUDLINE H series", spec: '4" humidity-proof, ~212 CFM, 35 W' },
+      { model: "CLOUDLINE S4", group: "CLOUDLINE S series", spec: '4", 226 CFM, 28 W' },
+      { model: "CLOUDLINE S6", group: "CLOUDLINE S series", spec: '6", 425 CFM, 70 W' },
+      { model: "CLOUDLINE S8", group: "CLOUDLINE S series", spec: '8", 857 CFM, 180 W' },
+      { model: "CLOUDLINE S10", group: "CLOUDLINE S series", spec: '10", 1201 CFM, 255 W' },
+      { model: "CLOUDLINE S12", group: "CLOUDLINE S series", spec: '12", 1604 CFM, 250 W' },
+      { model: "CLOUDLINE T4", group: "CLOUDLINE T series (with temp/RH/VPD controller)", spec: '4", 226 CFM, 28 W' },
+      { model: "CLOUDLINE T6", group: "CLOUDLINE T series (with temp/RH/VPD controller)", spec: '6", 425 CFM, 70 W' },
+      { model: "CLOUDLINE T8", group: "CLOUDLINE T series (with temp/RH/VPD controller)", spec: '8", 857 CFM, 180 W' },
+      { model: "CLOUDLINE T10", group: "CLOUDLINE T series (with temp/RH/VPD controller)", spec: '10", 1201 CFM, 255 W' },
+      { model: "CLOUDLINE T12", group: "CLOUDLINE T series (with temp/RH/VPD controller)", spec: '12", 1604 CFM, 250 W' }
+    ],
+    clipFans: [
+      { model: "CLOUDRAY S4", group: "CLOUDRAY clip fans", spec: '4", 10 speeds, EC motor' },
+      { model: "CLOUDRAY A6", group: "CLOUDRAY clip fans", spec: '6", 10 speeds, manual' },
+      { model: "CLOUDRAY S6", group: "CLOUDRAY clip fans", spec: '6", 10 speeds, EC motor' },
+      { model: "CLOUDRAY A9", group: "CLOUDRAY clip fans", spec: '9", 10 speeds, manual' },
+      { model: "CLOUDRAY S9", group: "CLOUDRAY clip fans", spec: '9", 10 speeds, EC motor' },
+      { model: "CLOUDLIFT S12", group: "CLOUDLIFT floor/wall fans", spec: '12", wireless remote' },
+      { model: "CLOUDLIFT S14", group: "CLOUDLIFT floor/wall fans", spec: '14", wireless remote' }
+    ],
+    humidifiers: [
+      { model: "CLOUDFORGE T3", group: "CLOUDFORGE humidifiers", spec: "4.5 L, VPD/humidity controls" },
+      { model: "CLOUDFORGE T5", group: "CLOUDFORGE humidifiers", spec: "9 L, cool + warm mist" },
+      { model: "CLOUDFORGE T7", group: "CLOUDFORGE humidifiers", spec: "15 L, auto-fill valve" }
+    ],
+    dehumidifiers: [
+      { model: "HYDRONE 3", group: "HYDRONE dehumidifiers", spec: "Up to a 2×2 tent" },
+      { model: "HYDRONE 5", group: "HYDRONE dehumidifiers", spec: "For 2–3 plants, 10 drying levels" },
+      { model: "HYDRONE 7", group: "HYDRONE dehumidifiers", spec: "For 4–6 plants, AI humidity/VPD control" }
+    ],
+    heaters: [
+      { model: "THERMOFORGE T3", group: "THERMOFORGE heaters", spec: "530 W, VPD/temp controls" },
+      { model: "THERMOFORGE S7", group: "THERMOFORGE heaters", spec: "1000 W, 10 heat levels" },
+      { model: "THERMOFORGE T7", group: "THERMOFORGE heaters", spec: "1000 W, AI temp controller" }
+    ],
+    sensors: [
+      { model: "AI Climate Sensor", group: "Controller sensors (UIS)", spec: "Temp/RH/VPD probe (AI line)" },
+      { model: "69 Pro Climate Sensor", group: "Controller sensors (UIS)", spec: "Temp/RH/VPD probe for Controller 69 Pro" },
+      { model: "AI CO2 + Light Sensor", group: "Controller sensors (UIS)", spec: "CO2 + light (day/night) tracking" },
+      { model: "AI Soil Sensor", group: "Controller sensors (UIS)", spec: "Soil moisture/saturation, IP67" },
+      { model: "AI Water Sensor", group: "Controller sensors (UIS)", spec: "Leak detection, IP68" },
+      { model: "AI Hydro Sensor", group: "Controller sensors (UIS)", spec: "pH, EC, TDS, water temp" },
+      { model: "Mini Smart Thermo-Hygrometer A1", group: "Standalone thermo-hygrometers", spec: "Bluetooth, 12 ft probe" },
+      { model: "Mini Smart Thermo-Hygrometer A2", group: "Standalone thermo-hygrometers", spec: "Bluetooth, built-in sensor" },
+      { model: "Smart Thermo-Hygrometer B1", group: "Standalone thermo-hygrometers", spec: "LCD + VPD, 12 ft probe" },
+      { model: "Smart Thermo-Hygrometer B2", group: "Standalone thermo-hygrometers", spec: "LCD + VPD, built-in sensor" },
+      { model: "VPD Thermometer", group: "Handheld", spec: "Infrared leaf-temp VPD reading" }
     ]
   },
   tentSizes: {
@@ -296,7 +376,9 @@ const CONTENT = {
     { name: "FoxFarm feeding schedules (official)", url: "https://foxfarm.com/feeding-schedules" },
     { name: "FoxFarm Soil Feeding Schedule PDF (official)", url: "https://foxfarm.com/download/13115/" },
     { name: "FoxFarm soil chart reproduction – Matt's Hydroponics", url: "https://mattshydroponics.com/pages/foxfarm-feed-chart" },
-    { name: "AC Infinity grow lights (IONFRAME / IONBOARD specs)", url: "https://acinfinity.com/led-grow-lights" },
+    { name: "AC Infinity grow lights (IONFRAME / IONPRIME / IONBOARD specs)", url: "https://acinfinity.com/led-grow-lights" },
+    { name: "AC Infinity CLOUDLAB grow tents (official sizes)", url: "https://acinfinity.com/grow-tents/" },
+    { name: "AC Infinity controllers, fans, climate gear & sensors", url: "https://acinfinity.com/" },
     { name: "HTG Supply – FoxFarm nutrient guide", url: "https://www.htgsupply.com/informationcenter/learn-about-nutrients/guide-to-fox-farm-nutrient/" },
     { name: "Trimleaf – grow room temp & humidity chart", url: "https://trimleaf.com/blogs/articles/grow-room-temp-and-humidity-chart-for-perfect-climate-control" },
     { name: "Happy Hydro – Controller 69 Pro automation guide", url: "https://happyhydro.com/blogs/gardening/automations-unlocked-a-guide-to-setting-up-the-controller-69-pro" },
