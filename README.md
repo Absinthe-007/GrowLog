@@ -12,6 +12,7 @@ Built in the same spirit as [Absinthe-007/GrowLog](https://github.com/Absinthe-0
 - **FoxFarm soil schedule** — Big Bloom, Grow Big, Tiger Bloom, Open Sesame, Beastie Bloomz, Cha Ching, Sledgehammer, with strength slider and batch calculator (Ocean Forest / Happy Frog hot-soil weeks, autoflower timeline squeeze)
 - **Training** — photoperiod and autoflower LST / topping / defol playbooks
 - **Tents & lights** — AC Infinity CLOUDLAB / IONFRAME presets, VPD / PPFD / RH targets
+- **Controller presets** — pick Cannabis (photoperiod or autoflower) or Mushrooms for each tent and get stage-by-stage settings for the AC Infinity controller, inline fan, clip fans, CLOUDFORGE humidifier, HYDRONE dehumidifier, THERMOFORGE heater and a Della mini-split in the room. Cannabis tents can follow the plants' stage automatically; there's a Copy button to paste the settings anywhere
 - **Healthy vs problems** — leaf patterns for deficiencies, burn, lockout, pests, mold, herms
 - **Yield** — wet/dry weight, g/watt, g/sq ft
 - **Strains** — auto-fill type, flower time, THC from the built-in library

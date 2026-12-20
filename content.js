@@ -4,8 +4,8 @@
 // without touching the app logic. Bump CONTENT.version when editing.
 // =====================================================================
 const CONTENT = {
-  version: "1.6.0",
-  lastReviewed: "2026-11-15",
+  version: "1.7.0",
+  lastReviewed: "2026-12-20",
 
   // ---------------------------------------------------------------
   // FoxFarm SOIL feeding chart (teaspoons per gallon of water).
@@ -78,6 +78,133 @@ const CONTENT = {
     "Passive intake: open the bottom vents opposite the fan and keep the tent walls slightly sucked in. That slight negative pressure keeps smell inside.",
     "Lights off in flower means TOTAL dark. Check for light leaks at the zippers and ports with the tent lights off and the room lights on."
   ],
+  // ---------------------------------------------------------------
+  // Controller presets: stage-by-stage settings for an AC Infinity tent
+  // (controller, inline fan, clip fans, CLOUDFORGE humidifier, HYDRONE
+  // dehumidifier, THERMOFORGE heater) plus the room's Della mini-split.
+  // Pick one per tent on the Tents & lights tab. Temps in °F.
+  // "della" = room setpoint. A lit tent runs ~3–6°F warmer than the room,
+  // so the lights-on setpoint sits below the tent's day target and the
+  // lights-off setpoint matches the tent's night target. Let the Della
+  // hold temperature and the AC Infinity controller handle humidity/VPD,
+  // with its fan's high-temp trigger a few degrees ABOVE the day target
+  // so the two don't fight.
+  // ---------------------------------------------------------------
+  presets: {
+    // Numbers from the two grow guides written for this tent (Dec 2026):
+    // "Cannabis grow settings: AC Infinity tent, CLOUDFORGE and Della" and
+    // "Mushroom tent setup with AC Infinity". Temps are inside the tent, °F.
+    profiles: [
+      { id: "cannabis-photo", kind: "cannabis", label: "Cannabis · photoperiod", icon: "🌿", stages: ["seedling", "veg", "earlyFlower", "midFlower", "lateFlower", "dry"],
+        setup: "Set once on the controller: units °F, leaf temp offset 2°F (LED), fan transition 2°F / 3%, humidifier VPD transition 0.1 kPa, buffer 1°F / 2%. Give each device one job: the inline fan only removes heat and moisture (AUTO), the CLOUDFORGE only adds moisture (VPD), and the Della holds the room. Change the controller and the Della schedule on the same day you move to a new stage." },
+      { id: "cannabis-auto", kind: "cannabis", label: "Cannabis · autoflower", icon: "⚡", stages: ["seedling", "veg", "earlyFlower", "midFlower", "lateFlower", "dry"],
+        note: "Autos go by plant age (weeks 1–2 seedling, 3–4 veg, 5–7 early flower, 8 on mid then late) and the light never goes to 12/12.",
+        light: { seedling: "18/6 or 20/4 · 200–300 PPFD · power 25–40%", veg: "18/6 or 20/4 · 400–600 PPFD · power 50–70%", earlyFlower: "18/6 or 20/4 · 600–800 PPFD · power 75–90%", midFlower: "18/6 · 700–900 PPFD · power 90–100%", lateFlower: "18/6 · 700–900 PPFD · power 90–100%" },
+        setup: "Set once on the controller: units °F, leaf temp offset 2°F (LED), fan transition 2°F / 3%, humidifier VPD transition 0.1 kPa, buffer 1°F / 2%. Give each device one job: the inline fan only removes heat and moisture (AUTO), the CLOUDFORGE only adds moisture (VPD), and the Della holds the room." },
+      { id: "mushroom", kind: "mushroom", label: "Mushrooms (gourmet)", icon: "🍄", stages: ["colonize", "pinning", "fruiting"],
+        note: "Use its own tent (a 3x3 with a CLOUDFORGE T5 works well). Never share a tent with cannabis: 85–95% RH is exactly what brings bud rot.",
+        setup: "Fan on a Cycle program, CLOUDFORGE on its own humidity trigger with cool mist and distilled or RO water. Put a fine filter (a piece of MERV 13) over a passive intake. If the cannabis tent shares the Della room, grow pink or golden oyster (70–80°F) or set the room in the high 60s. Vent the exhaust away from the cannabis tent's intake." }
+    ],
+    // Plant stage (from the plant log) -> preset stage ("flower" is split by week)
+    fromPlantStage: { planning: "seedling", germination: "seedling", seedling: "seedling", veg: "veg", flower: "flower", flush: "lateFlower", drying: "dry", curing: "dry", done: "dry" },
+    earlyFlowerWeeks: 3,   // flower weeks 1–3 = early flower
+    lateFlowerWeeks: 3,    // last 3 weeks before harvest = late flower; in between = mid
+    stages: {
+      seedling: { label: "Seedling / clone", dayF: 76, nightF: 71, rh: 70, rhRange: "65–75", vpd: "0.4–0.8",
+        light: "18/6 · 200–400 PPFD · power 25–40%",
+        fan: "AUTO · high temp 80°F · high RH 78% · min level 1, max 5",
+        clip: "ON, level 3–5, across and under the canopy, never down on the tops",
+        humid: "VPD mode · high VPD 0.8 (turns on below ~67% at 76°F) · max level 3–4, off level 0",
+        dehumid: "Only if RH stays over 75% with the fan high",
+        heat: "Not needed. Raise the Della's lights-off temp instead",
+        della: "Lights on 72°F · lights off 70°F",
+        note: "Tent should read about 76°F day / 71°F night. Keep the night drop under 5°F." },
+      veg: { label: "Vegetative", dayF: 78, nightF: 69, rh: 62, rhRange: "55–70", vpd: "0.8–1.2",
+        light: "18/6 · 400–600 PPFD · power 50–70%",
+        fan: "AUTO · high temp 84°F · high RH 70% · min level 2, max 7",
+        clip: "ON, level 3–5, across and under the canopy",
+        humid: "VPD mode · high VPD 1.2 (turns on below ~57% at 78°F) · max level 5",
+        dehumid: "Only if RH stays over 70% with the fan high",
+        heat: "Not needed. Raise the Della's lights-off temp instead",
+        della: "Lights on 73°F · lights off 68°F",
+        note: "Tent should read about 78°F day / 69°F night. Winter Della heat dries the room, so the humidifier will run a lot now." },
+      earlyFlower: { label: "Early flower (wk 1–3)", dayF: 77, nightF: 66, rh: 52, rhRange: "50–55", vpd: "1.0–1.4",
+        light: "12/12 · 600–900 PPFD · power 75–90% · total dark at night",
+        fan: "AUTO · high temp 82°F · high RH 55% · min level 3, max 8",
+        clip: "ON, level 3–5",
+        humid: "VPD mode · high VPD 1.4 (turns on below ~49% at 77°F) · max level 4",
+        dehumid: "Only if RH stays over 55% with the fan high",
+        heat: "Not needed. Raise the Della's lights-off temp instead",
+        della: "Lights on 72°F · lights off 65°F",
+        note: "RH jumps at lights-off. If it does, raise the fan's min level one step." },
+      midFlower: { label: "Mid flower (wk 4–6)", dayF: 75, nightF: 64, rh: 47, rhRange: "45–50", vpd: "1.2–1.5",
+        light: "12/12 · 800–1,000 PPFD · power 90–100%",
+        fan: "AUTO · high temp 80°F · high RH 50% · min level 3, max 9",
+        clip: "ON, level 3–5, through the buds, not blasting them",
+        humid: "VPD mode · high VPD 1.5 (turns on below ~43% at 75°F) · max level 3 · warm mist 0",
+        dehumid: "Only if RH stays over 50% with the fan high",
+        heat: "Not needed. Raise the Della's lights-off temp instead",
+        della: "Lights on 70°F · lights off 63°F",
+        note: "Tent should read about 75°F day / 64°F night. Dense buds hold water, so watch overnight RH." },
+      lateFlower: { label: "Late flower (last 2–3 wk)", dayF: 72, nightF: 61, rh: 42, rhRange: "40–45", vpd: "1.3–1.6",
+        light: "12/12 · 800–1,000 PPFD · power 90–100%",
+        fan: "AUTO · high temp 77°F · high RH 45% · min level 4, max 10",
+        clip: "ON, level 3–5",
+        humid: "AUTO · low humidity 38% (safety only) · max level 3",
+        dehumid: "Only if RH stays over 45% with the fan high. Della Dry mode is OK now, humidifier off",
+        heat: "Not needed. Raise the Della's lights-off temp instead",
+        della: "Lights on 67°F · lights off 60°F",
+        note: "A 10–15°F night drop is fine now and can bring out purple color." },
+      dry: { label: "Drying (7–14 days)", dayF: 60, nightF: 60, rh: 60, rhRange: "55–62", vpd: "—",
+        light: "Off · total dark",
+        fan: "AUTO · high temp 66°F · high RH 62% · min level 1, max 4",
+        clip: "Level 1–2, never on the hanging buds",
+        humid: "AUTO · low humidity 55% · max level 2",
+        dehumid: "Only if RH stays over 62% with the fan up",
+        heat: "Off",
+        della: "60°F all day (or its lowest setting, with the fan a step higher)",
+        note: "Ready to trim and jar when small stems snap instead of bending." },
+      colonize: { label: "Colonizing (bags sealed)", dayF: 72, nightF: 72, rh: null, rhRange: "", vpd: "—", rhText: "Not controlled; the sealed bag holds it",
+        light: "Off (dark or dim)",
+        fan: "Cycle · ON 1 min, OFF 30 min · level 2",
+        clip: "Off",
+        humid: "Off",
+        dehumid: "Off",
+        heat: "Not needed. Bags run 10–15°F warmer than the room, so keep them under 80°F",
+        della: "70–75°F",
+        note: "2–3 weeks for oyster, 6–12 weeks for shiitake. Any quiet, warm, dark corner works." },
+      pinning: { label: "Pinning (first 3–5 days)", dayF: 65, nightF: 65, rh: 93, rhRange: "92–95", vpd: "—",
+        light: "12 h on (7 AM–7 PM) · 6500K LED, about bright enough to read by",
+        fan: "Cycle · ON 1 min, OFF 4 min · level 5 (CO2 under 800–1,000 ppm)",
+        clip: "Optional, level 1 at a wall, never at the blocks",
+        humid: "Humidity mode · on below 90%, off at 95% (buffer 5) · cool mist, level 6",
+        dehumid: "Off",
+        heat: "Only for pink or golden oyster: keep it above 65°F",
+        della: "62–68°F for blue oyster, lion's mane, shiitake · 70–80°F for pink or golden oyster",
+        note: "Most species fruit at 55–70°F. Pins that stall or yellow mean the air is too dry." },
+      fruiting: { label: "Fruiting (caps growing)", dayF: 65, nightF: 65, rh: 88, rhRange: "85–90", vpd: "—",
+        light: "12 h on, same schedule",
+        fan: "Cycle · ON 1 min, OFF 5 min · level 5 (CO2 under 1,000 ppm)",
+        clip: "Optional, level 1 at a wall, never at the blocks",
+        humid: "Humidity mode · on below 85%, off at 90% · cool mist, level 5",
+        dehumid: "Off",
+        heat: "Only for pink or golden oyster: keep it above 65°F",
+        della: "Same as pinning",
+        note: "Long thin stems: shorten OFF to 3 min or raise the fan. Stalled or cracked pins: lengthen OFF to 7–9 min. Water beading: drop the off point to 88%." }
+    },
+    rows: [
+      ["temp", "🌡️", "Temperature", null],
+      ["rh", "💧", "Humidity / VPD", null],
+      ["light", "💡", "Light", null],
+      ["fan", "🌀", "Inline fan (controller)", "inlineFan"],
+      ["clip", "💨", "Clip fans", "clipFan"],
+      ["humid", "💦", "Humidifier", "humidifier"],
+      ["dehumid", "🏜️", "Dehumidifier", "dehumidifier"],
+      ["heat", "🔥", "Heater", "heater"],
+      ["della", "❄️", "Room mini-split (Della)", "roomAC"]
+    ]
+  },
+
   // Gear presets (AC Infinity). Names = AC Infinity's own product names
   // (acinfinity.com, checked 2026-11-15). Lights: listed wattage = draw.
   // Tents: official W × D × H in feet from AC Infinity's listed inches
@@ -187,6 +314,10 @@ const CONTENT = {
       { model: "Smart Thermo-Hygrometer B1", group: "Standalone thermo-hygrometers", spec: "LCD + VPD, 12 ft probe" },
       { model: "Smart Thermo-Hygrometer B2", group: "Standalone thermo-hygrometers", spec: "LCD + VPD, built-in sensor" },
       { model: "VPD Thermometer", group: "Handheld", spec: "Infrared leaf-temp VPD reading" }
+    ],
+    // Room cooling/heating outside the tent
+    roomACs: [
+      { model: "Della mini-split", group: "Room mini-splits", spec: "Ductless heat pump, set in the Della app" }
     ]
   },
   tentSizes: {
