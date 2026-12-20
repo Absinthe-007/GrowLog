@@ -99,7 +99,9 @@ function tentStage(t, prof) {
   if (want && want !== "auto" && prof.stages.includes(want)) return { key: want, follow: false };
   if (prof.kind !== "cannabis") return { key: prof.stages[0], follow: false };
   let ps = plantsInTent(t).filter(p => !["curing", "done"].includes(stage(p)));
-  const growing = ps.filter(p => stage(p) !== "drying"); if (growing.length) ps = growing; // drying only wins when nothing is still growing
+  // priority: plants actually growing in the tent, then a harvest that's drying, then seeds still being planned or germinated
+  const tier = [["seedling", "veg", "flower", "flush"], ["drying"], ["planning", "germination"]].map(g => ps.filter(p => g.includes(stage(p)))).find(g => g.length);
+  if (tier) ps = tier;
   if (!ps.length) return { key: "veg", follow: true, none: true };
   const n = {}; ps.forEach(p => { const k = plantPresetStage(p); n[k] = (n[k] || 0) + 1; });
   const key = prof.stages.filter(k => n[k]).sort((a, b) => n[b] - n[a] || prof.stages.indexOf(a) - prof.stages.indexOf(b))[0] || "veg";
