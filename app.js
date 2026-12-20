@@ -98,7 +98,8 @@ function tentStage(t, prof) {
   const want = t.preset && t.preset.stage;
   if (want && want !== "auto" && prof.stages.includes(want)) return { key: want, follow: false };
   if (prof.kind !== "cannabis") return { key: prof.stages[0], follow: false };
-  const ps = plantsInTent(t).filter(p => !["curing", "done"].includes(stage(p)));
+  let ps = plantsInTent(t).filter(p => !["curing", "done"].includes(stage(p)));
+  const growing = ps.filter(p => stage(p) !== "drying"); if (growing.length) ps = growing; // drying only wins when nothing is still growing
   if (!ps.length) return { key: "veg", follow: true, none: true };
   const n = {}; ps.forEach(p => { const k = plantPresetStage(p); n[k] = (n[k] || 0) + 1; });
   const key = prof.stages.filter(k => n[k]).sort((a, b) => n[b] - n[a] || prof.stages.indexOf(a) - prof.stages.indexOf(b))[0] || "veg";
@@ -1217,7 +1218,7 @@ document.addEventListener("click", async e => {
   if (a === "editTent") tentForm(tentById(t.dataset.t));
   if (a === "editSetup") { const x = tentById(t.dataset.t); if (x) setupForm(x); }
   if (a === "pickTent") { S.activeTent = t.dataset.t; S.tab = "tent"; save(); render(); }
-  if (a === "setPreset") { const x = tentById(t.dataset.t); if (x) { const pr = profileById(t.dataset.p); const keep = x.preset && x.preset.stage; x.preset = { profile: t.dataset.p, stage: pr && keep && pr.stages.includes(keep) ? keep : pr && pr.kind === "mushroom" ? "colonize" : "auto" }; save(); render(); } }
+  if (a === "setPreset") { const x = tentById(t.dataset.t); if (x) { const pr = profileById(t.dataset.p) || (t.dataset.p === "auto" ? profileById("cannabis-photo") : null); const keep = x.preset && x.preset.stage; x.preset = { profile: t.dataset.p, stage: pr && keep && pr.stages.includes(keep) ? keep : pr && pr.kind === "mushroom" ? "colonize" : "auto" }; save(); render(); } }
   if (a === "setStage") { const x = tentById(t.dataset.t); if (x) { x.preset = Object.assign({ profile: "auto" }, x.preset || {}, { stage: t.dataset.s }); save(); render(); } }
   if (a === "copyPreset") { const x = tentById(t.dataset.t); const txt = presetText(x); try { await navigator.clipboard.writeText(txt); toast("Settings copied"); } catch (err) { prompt("Copy these settings:", txt); } }
   if (a === "delTent") { const x = tentById(t.dataset.t); if (confirm(`Delete tent "${x.name}"? Its plants move to another tent.`)) { gear().tents = gear().tents.filter(y => y !== x); S.plants.forEach(p => { if (p.tentId === x.id) p.tentId = gear().tents[0].id; }); save(); render(); } }
