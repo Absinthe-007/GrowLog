@@ -55,7 +55,8 @@ const GEAR_CATS = [
   ["humidifier", "humidifiers", "Humidifier", "💧", true],
   ["dehumidifier", "dehumidifiers", "Dehumidifier", "🏜️", true],
   ["heater", "heaters", "Heater", "🔥", true],
-  ["sensor", "sensors", "Temp / humidity sensor", "🌡️", true]
+  ["sensor", "sensors", "Temp / humidity sensor", "🌡️", true],
+  ["roomAC", "roomACs", "Room AC / mini-split", "❄️", false]
 ];
 function tentPreset(model) { return (C.gear.tents || []).find(m => m.model === model) || null; }
 function normalizeTents() {
@@ -65,6 +66,77 @@ function normalizeTents() {
     const pr = tentPreset(t.model);
     if (pr && +t.h === 6.8 && pr.h === 6.7) t.h = 6.7; // old rounding of AC Infinity's 80" tents
   });
+}
+/* ---- controller presets: stage-by-stage settings per tent (tent.preset = { profile, stage }) ---- */
+const PR = C.presets || { profiles: [], stages: {}, rows: [], fromPlantStage: {} };
+const profileById = id => PR.profiles.find(x => x.id === id) || null;
+function tentProfile(t) {
+  if (!t) return null;
+  const want = t.preset && t.preset.profile;
+  if (want === "none") return null;
+  if (want && want !== "auto") return profileById(want);
+  const live = plantsInTent(t, true);
+  return profileById(live.length && live.every(p => p.type === "auto") ? "cannabis-auto" : "cannabis-photo");
+}
+function tentKind(t) { const pr = tentProfile(t); return pr ? pr.kind : "cannabis"; }
+function plantPresetStage(p) {
+  const st = stage(p); let k = PR.fromPlantStage[st] || "seedling";
+  const early = PR.earlyFlowerWeeks || 3, late = PR.lateFlowerWeeks || 3;
+  if (p.type === "auto" && !["drying", "curing", "done", "planning", "germination"].includes(st)) {
+    // autos go by age: wk 1–2 seedling, 3–4 veg, 5–7 early flower, then mid, last 3 weeks late
+    const n = dayNum(p) || 1, wk = Math.ceil(n / 7), left = autoDays(p) - n;
+    return wk <= 2 ? "seedling" : wk <= 4 ? "veg" : wk <= 7 ? "earlyFlower" : left <= late * 7 ? "lateFlower" : "midFlower";
+  }
+  if (k === "flower") {
+    const f = evDate(p, "flip"), wk = f ? Math.floor(diff(today(), f) / 7) + 1 : 1;
+    k = wk <= early ? "earlyFlower" : flowerWeeks(p) - wk < late ? "lateFlower" : "midFlower";
+  }
+  return k;
+}
+function tentStage(t, prof) {
+  prof = prof || tentProfile(t); if (!prof) return null;
+  const want = t.preset && t.preset.stage;
+  if (want && want !== "auto" && prof.stages.includes(want)) return { key: want, follow: false };
+  if (prof.kind !== "cannabis") return { key: prof.stages[0], follow: false };
+  let ps = plantsInTent(t).filter(p => !["curing", "done"].includes(stage(p)));
+  // priority: plants actually growing in the tent, then a harvest that's drying, then seeds still being planned or germinated
+  const tier = [["seedling", "veg", "flower", "flush"], ["drying"], ["planning", "germination"]].map(g => ps.filter(p => g.includes(stage(p)))).find(g => g.length);
+  if (tier) ps = tier;
+  if (!ps.length) return { key: "veg", follow: true, none: true };
+  const n = {}; ps.forEach(p => { const k = plantPresetStage(p); n[k] = (n[k] || 0) + 1; });
+  const key = prof.stages.filter(k => n[k]).sort((a, b) => n[b] - n[a] || prof.stages.indexOf(a) - prof.stages.indexOf(b))[0] || "veg";
+  return { key, follow: true, mixed: Object.keys(n).length > 1 };
+}
+function presetValue(prof, s, k) {
+  if (k === "temp") return s.dayF === s.nightF ? `${s.dayF}°F day and night` : `Day ${s.dayF}°F · night ${s.nightF}°F`;
+  if (k === "rh") return s.rhText || `${s.rhRange || s.rh}% RH${s.vpd && s.vpd !== "—" ? ` · VPD ${s.vpd} kPa` : ""}`;
+  if (k === "light" && prof.light) { const key = Object.keys(PR.stages).find(x => PR.stages[x] === s); if (prof.light[key]) return prof.light[key]; }
+  return s[k] || "";
+}
+function presetText(t) {
+  const prof = tentProfile(t), st = tentStage(t, prof); if (!prof || !st) return "";
+  const s = PR.stages[st.key];
+  return [`${t.name}: ${prof.label} · ${s.label}`, ...PR.rows.map(([k, , label]) => `${label}: ${presetValue(prof, s, k)}`), s.note ? "Tip: " + s.note : ""].filter(Boolean).join("\n");
+}
+function presetBadge(t) { const prof = tentProfile(t), st = tentStage(t, prof); return prof && st ? `${prof.icon} ${PR.stages[st.key].label}` : ""; }
+function presetCard(t) {
+  const prof = tentProfile(t), picked = (t.preset && t.preset.profile) || "auto";
+  const pchips = PR.profiles.map(x => `<button data-act="setPreset" data-t="${t.id}" data-p="${x.id}" class="${prof && prof.id === x.id && picked !== "auto" ? "on" : ""}">${x.icon} ${esc(x.label)}</button>`).join("")
+    + `<button data-act="setPreset" data-t="${t.id}" data-p="auto" class="${picked === "auto" ? "on" : ""}" title="Photoperiod or autoflower, matched to the plants in this tent">🔁 Match my plants</button>`
+    + `<button data-act="setPreset" data-t="${t.id}" data-p="none" class="${!prof ? "on" : ""}">None</button>`;
+  const head = `<div class="row between"><h3 style="margin:0">🎛️ Controller preset</h3>${prof ? `<button class="btn sm" data-act="copyPreset" data-t="${t.id}">📋 Copy settings</button>` : ""}</div>
+    <div class="chips" style="margin:8px 0">${pchips}</div>`;
+  if (!prof) return head + `<p class="small muted" style="margin:0">No preset for this tent. Pick one above to see controller, fan, humidifier and Della settings for each stage.</p>`;
+  const st = tentStage(t, prof), s = PR.stages[st.key], g = t.gear || {};
+  const schips = (prof.kind === "cannabis" ? [`<button data-act="setStage" data-t="${t.id}" data-s="auto" class="${st.follow ? "on" : ""}">🔁 Follow my plants</button>`] : [])
+    .concat(prof.stages.map(k => `<button data-act="setStage" data-t="${t.id}" data-s="${k}" class="${!st.follow && st.key === k ? "on" : ""}">${esc(PR.stages[k].label)}</button>`)).join("");
+  const why = st.follow ? (st.none ? "No plants in this tent yet, so this shows veg. Pick a stage to lock it." : `Matched to the plants in this tent${st.mixed ? " (they're at different stages, so this follows most of them)" : ""}.`) : prof.kind === "cannabis" ? "Locked to this stage. Tap Follow my plants to let it change by itself." : "Tap the stage your blocks are in.";
+  return head + `<div class="small muted" style="margin-bottom:4px">Stage</div><div class="chips" style="margin-bottom:6px">${schips}</div>
+    <p class="small muted" style="margin:0 0 8px">${esc(why)}${prof.note ? " " + esc(prof.note) : ""}</p>
+    <ul class="gearlist preset">${PR.rows.map(([k, ic, label, cat]) => { const own = cat ? gearItemName(g[cat]) : ""; return `<li><span class="muted small">${ic} ${esc(label)}${own ? ` · <b>${esc(own)}</b>` : cat && cat !== "inlineFan" ? " · not in your setup" : ""}</span><b>${esc(presetValue(prof, s, k))}</b></li>`; }).join("")}</ul>
+    ${s.note ? `<p class="small" style="margin:8px 0 0">💡 ${esc(s.note)}</p>` : ""}
+    ${prof.setup ? `<p class="small muted" style="margin:6px 0 0">⚙️ ${esc(prof.setup)}</p>` : ""}
+    <details style="margin-top:8px"><summary class="small">All ${esc(prof.label.toLowerCase())} stages</summary><div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>Stage</th><th>Temp</th><th>RH / VPD</th><th>Light</th><th>Inline fan</th><th>Della</th></tr></thead><tbody>${prof.stages.map(k => { const x = PR.stages[k]; return `<tr class="${k === st.key ? "cur" : ""}"><td><b>${esc(x.label)}</b></td><td class="small">${esc(presetValue(prof, x, "temp"))}</td><td class="small">${esc(presetValue(prof, x, "rh"))}</td><td class="small">${esc(presetValue(prof, x, "light"))}</td><td class="small">${esc(x.fan)}</td><td class="small">${esc(x.della)}</td></tr>`; }).join("")}</tbody></table></div></details>`;
 }
 function gearItemName(it) { if (!it) return ""; const n = it.model === "Custom" ? (it.custom || "").trim() || "Custom" : it.model || ""; return n ? ((+it.qty || 1) > 1 ? (+it.qty) + "× " : "") + n : ""; }
 function gearList(t) {
@@ -719,17 +791,18 @@ V.tent = () => {
     </div>
     <div id="mySetup" style="margin-top:10px;border-top:1px solid var(--line, rgba(127,127,127,.25));padding-top:10px">
       <div class="row between"><h3 style="margin:0">🧰 My setup</h3><button class="btn sm" data-act="editSetup" data-t="${t.id}">${t.gear && Object.keys(t.gear).length ? "✏️ Edit setup" : "+ Add my gear"}</button></div>
-      ${(() => { const gl = gearList(t); return gl.length ? `<ul class="gearlist">${gl.map(([lbl, ic, n]) => `<li><span class="muted small">${ic} ${lbl}</span><b>${esc(n)}</b></li>`).join("")}</ul>` : `<p class="small muted" style="margin:6px 0 0">Record your controller, fans, humidifier, dehumidifier, heater and sensors from AC Infinity's lineup (or any brand).</p>`; })()}
-    </div></div>
+      ${(() => { const gl = gearList(t); return gl.length ? `<ul class="gearlist">${gl.map(([lbl, ic, n]) => `<li><span class="muted small">${ic} ${lbl}</span><b>${esc(n)}</b></li>`).join("")}</ul>` : `<p class="small muted" style="margin:6px 0 0">Record your controller, fans, humidifier, dehumidifier, heater, sensors and room mini-split (AC Infinity or any brand).</p>`; })()}
+    </div>
+    <div id="presetBox" style="margin-top:10px;border-top:1px solid var(--line, rgba(127,127,127,.25));padding-top:10px">${presetCard(t)}</div></div>
   <div class="grid g3" style="margin-top:12px">
     <div class="card"><div class="statlbl">Footprint</div><div class="stat">${st.sqft} sq ft</div><div class="small muted">Good for about ${recLo === recHi ? recLo : recLo + "–" + recHi} plant${recHi > 1 ? "s" : ""}</div></div>
     <div class="card"><div class="statlbl">Light</div><div class="stat">${st.watts || "–"} W</div><div class="small muted">${st.light ? esc(st.light.name) : "No light selected"} · ideal for this tent: ${tw[0]}–${tw[1]} W</div></div>
-    <div class="card"><div class="statlbl">Watts / sq ft</div><div class="stat">${st.wpsf ? st.wpsf.toFixed(0) : "–"}</div><div class="small muted">${!st.wpsf ? "" : st.wpsf < 20 ? "⚠️ Under-lit for flower, so expect smaller yields" : st.wpsf < 30 ? "OK for veg, a bit light for flower" : st.wpsf <= 45 ? "✅ Right in the flower sweet spot" : "Strong. Raise or dim the light to avoid bleaching"}</div></div>
+    <div class="card"><div class="statlbl">Watts / sq ft</div><div class="stat">${st.wpsf ? st.wpsf.toFixed(0) : "–"}</div><div class="small muted">${tentKind(t) === "mushroom" ? "Mushrooms only need low, indirect light" : !st.wpsf ? "" : st.wpsf < 20 ? "⚠️ Under-lit for flower, so expect smaller yields" : st.wpsf < 30 ? "OK for veg, a bit light for flower" : st.wpsf <= 45 ? "✅ Right in the flower sweet spot" : "Strong. Raise or dim the light to avoid bleaching"}</div></div>
   </div>` : `<div class="card empty"><p>No tents yet.</p><button class="btn pri" data-act="addTent">+ Add a tent</button></div>`}
   <h2>Your lights</h2>
   <div class="grid g3">${G.lights.map(l => { const used = G.tents.filter(x => x.lightId === l.id); return `<div class="card"><div class="row between"><b>💡 ${esc(l.name)}</b><span class="pill">${l.watts} W</span></div><div class="small muted">${esc(l.model && l.model !== "Custom" ? l.model : "Custom light")}${l.note ? " · " + esc(l.note) : ""}</div><div class="small" style="margin-top:4px">${used.length ? "In: " + used.map(x => esc(x.name)).join(", ") : "Not in a tent"}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="editLight" data-l="${l.id}">Edit</button><button class="btn sm ghost danger" data-act="delLight" data-l="${l.id}">Delete</button></div></div>`; }).join("")}</div>
   <h2>Your tents</h2>
-  <div class="grid g3">${G.tents.map(x => { const s2 = tentStats(x); return `<div class="card"><div class="row between"><b>⛺ ${esc(x.name)}</b><span class="pill">${x.w}×${x.d}</span></div><div class="small muted">${esc(tentModelText(x))} · ${s2.light ? esc(s2.light.name) + " " + s2.watts + " W" : "no light"} · ${plantsInTent(x).length} plant(s)</div>${gearSummary(x) ? `<div class="small" style="margin-top:4px">🧰 ${esc(gearSummary(x))}</div>` : ""}<div class="row" style="margin-top:8px"><button class="btn sm" data-act="pickTent" data-t="${x.id}">View</button><button class="btn sm" data-act="editTent" data-t="${x.id}">Edit</button>${G.tents.length > 1 ? `<button class="btn sm ghost danger" data-act="delTent" data-t="${x.id}">Delete</button>` : ""}</div></div>`; }).join("")}</div>
+  <div class="grid g3">${G.tents.map(x => { const s2 = tentStats(x); return `<div class="card"><div class="row between"><b>⛺ ${esc(x.name)}</b><span class="pill">${x.w}×${x.d}</span></div><div class="small muted">${esc(tentModelText(x))} · ${s2.light ? esc(s2.light.name) + " " + s2.watts + " W" : "no light"} · ${plantsInTent(x).length} plant(s)</div>${gearSummary(x) ? `<div class="small" style="margin-top:4px">🧰 ${esc(gearSummary(x))}</div>` : ""}${presetBadge(x) ? `<div class="small" style="margin-top:4px">🎛️ ${esc(presetBadge(x))}</div>` : ""}<div class="row" style="margin-top:8px"><button class="btn sm" data-act="pickTent" data-t="${x.id}">View</button><button class="btn sm" data-act="editTent" data-t="${x.id}">Edit</button>${G.tents.length > 1 ? `<button class="btn sm ghost danger" data-act="delTent" data-t="${x.id}">Delete</button>` : ""}</div></div>`; }).join("")}</div>
   <h2>Targets by stage</h2>
   <div class="tablewrap"><table><thead><tr><th>Stage</th><th>Day °F</th><th>Night °F</th><th>RH</th><th>VPD kPa</th><th>Light</th><th>Sweet spot</th></tr></thead>
   <tbody>${C.environment.map(e => `<tr><td><b>${e.stage}</b></td><td>${e.dayF}</td><td>${e.nightF}</td><td>${e.rh}</td><td>${e.vpd}</td><td class="small">${e.light}</td><td class="small">${e.sweet}</td></tr>`).join("")}</tbody></table></div>
@@ -1025,8 +1098,11 @@ function tentForm(t) {
     <input name="customModel" id="tCustom" placeholder="Brand & model, e.g. Gorilla Grow Tent 4x4" value="${esc(t.customModel || (!knownT && t.model && t.model !== "Custom" ? t.model : ""))}" style="margin-top:6px;${knownT ? "display:none" : ""}">
     <p class="small muted" style="margin:4px 0 0">Picking an AC Infinity model fills in the official size. Choose "Custom" to type any size.</p>
     <div class="form2"><div><label>Width (ft)</label><input name="w" id="tW" type="number" step="0.1" value="${t.w}"></div><div><label>Depth (ft)</label><input name="d" id="tD" type="number" step="0.1" value="${t.d}"></div><div><label>Height (ft)</label><input name="h" id="tH" type="number" step="0.1" value="${t.h || ""}"></div>
-    <div><label>Light</label><select name="lightId">${gear().lights.map(l => `<option value="${l.id}" ${l.id === t.lightId ? "selected" : ""}>${esc(l.name)} · ${l.watts} W</option>`).join("")}<option value="" ${!t.lightId ? "selected" : ""}>No light</option></select></div></div>`, fd => {
+    <div><label>Light</label><select name="lightId">${gear().lights.map(l => `<option value="${l.id}" ${l.id === t.lightId ? "selected" : ""}>${esc(l.name)} · ${l.watts} W</option>`).join("")}<option value="" ${!t.lightId ? "selected" : ""}>No light</option></select></div></div>
+    <label>What's growing (controller preset)</label><select name="preset">${[["auto", "🔁 Cannabis · match my plants"], ...PR.profiles.map(x => [x.id, x.icon + " " + x.label]), ["none", "No preset"]].map(([v, l]) => `<option value="${v}" ${((t.preset && t.preset.profile) || "auto") === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`, fd => {
     const o = isNew ? { id: "t_" + uid() } : t;
+    const prevPreset = (o.preset && o.preset.profile) || "auto";
+    if (fd.preset && fd.preset !== prevPreset) o.preset = { profile: fd.preset, stage: (profileById(fd.preset) || {}).kind === "mushroom" ? "colonize" : "auto" };
     const prevLight = o.lightId;
     Object.assign(o, { name: fd.name.trim() || "Tent", model: fd.model, w: +fd.w || 1, d: +fd.d || 1, h: +fd.h || null, lightId: fd.lightId || null });
     if (fd.model === "Custom" && (fd.customModel || "").trim()) o.customModel = fd.customModel.trim(); else delete o.customModel;
@@ -1144,6 +1220,9 @@ document.addEventListener("click", async e => {
   if (a === "editTent") tentForm(tentById(t.dataset.t));
   if (a === "editSetup") { const x = tentById(t.dataset.t); if (x) setupForm(x); }
   if (a === "pickTent") { S.activeTent = t.dataset.t; S.tab = "tent"; save(); render(); }
+  if (a === "setPreset") { const x = tentById(t.dataset.t); if (x) { const pr = profileById(t.dataset.p) || (t.dataset.p === "auto" ? profileById("cannabis-photo") : null); const keep = x.preset && x.preset.stage; x.preset = { profile: t.dataset.p, stage: pr && keep && pr.stages.includes(keep) ? keep : pr && pr.kind === "mushroom" ? "colonize" : "auto" }; save(); render(); } }
+  if (a === "setStage") { const x = tentById(t.dataset.t); if (x) { x.preset = Object.assign({ profile: "auto" }, x.preset || {}, { stage: t.dataset.s }); save(); render(); } }
+  if (a === "copyPreset") { const x = tentById(t.dataset.t); const txt = presetText(x); try { await navigator.clipboard.writeText(txt); toast("Settings copied"); } catch (err) { prompt("Copy these settings:", txt); } }
   if (a === "delTent") { const x = tentById(t.dataset.t); if (confirm(`Delete tent "${x.name}"? Its plants move to another tent.`)) { gear().tents = gear().tents.filter(y => y !== x); S.plants.forEach(p => { if (p.tentId === x.id) p.tentId = gear().tents[0].id; }); save(); render(); } }
   if (a === "addLight") lightForm();
   if (a === "editLight") lightForm(lightById(t.dataset.l));
@@ -1193,7 +1272,7 @@ document.addEventListener("input", e => {
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
-window.__growlog = { chartFor, stage, tasksFor, mixFor, tspFmt, vpd, get S() { return S; } };
+window.__growlog = { chartFor, stage, tasksFor, mixFor, tspFmt, vpd, tentProfile, tentStage, presetText, get S() { return S; } };
 render();
 if (Cloud.on()) Cloud.sync({ quiet: true });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Cloud.on()) Cloud.sync({ quiet: true }); });
